@@ -1,0 +1,68 @@
+@startuml key-sequence
+!include style.puml
+skinparam sequence {
+  ParticipantBackgroundColor #FFFFFF
+  LifeLineBorderColor #888888
+}
+title 図 7 キー入力シーケンス（キースキャナ → keys.c（20 ms ごとのポーリング）→ input → VT → tty0 → sh）
+
+legend right
+  |= 色 |= 確度 |
+  |<#C8F0C8>| 実機で確認 |
+  |<#FFE2B3>| 未確認 |
+endlegend
+
+actor "ユーザー" as U
+participant "キースキャナ\nA44B0000 帯（HW）" as KS
+participant "keys.c\ndp10_keys_poll()\n（platform driver dp10-keys）" as DRV
+participant "input 層\n/dev/input/event0\n（EV_KEY、EV_MSC、EV_REP）" as INP
+participant "VT キーボード\ndrivers/tty/vt/keyboard.c" as VT
+participant "tty0\n（fbcon）" as TTY
+participant "BusyBox sh" as SH
+
+group 初期化（device_initcall）
+  DRV -> KS : キースキャナのレジスタ群（A44B000C〜A44B001C）を初期化する\n（書込みの内容は省く）
+  DRV -> KS : 6 語を読んで基準にする（起動時に押されていたキーは押下にしない）
+  DRV -> DRV : 20 ms のタイマを開始（割込みは使わない）
+end
+
+U -> KS : キーを押す
+note right of KS #FFE2B3
+  スキャナが行列を自動で走査し、結果を 6 個の 16 bit 語に置くと見ている。
+  語 k の下位バイト bit j = (列 j、行 2k)、上位バイト bit j = (列 j、行 2k+1)
+  ID = 語 x 16 + ビット。押したキーが 1
+end note
+
+loop 20 ms ごと
+  DRV -> KS : A44B0000〜000A の 6 語を読む（now[0..5]）
+  DRV -> KS : A44B0014 へ確認応答 0x7E00 を書く（上位バイトだけに効く。下位のフラグは消えない）
+  DRV -> DRV : symbol（列 3・行 8）の変化を先に処理（レイヤー）
+  DRV -> DRV : 前回 prev[] との XOR を取り、変化ビットごとに dp10_key_change
+  alt 押下
+    DRV -> DRV : keymap[id] を引く。symbol 押下中なら symbol_layer[] で記号・数字へ\n押下時のコードを reported_code[id] に覚える
+  else 離し
+    DRV -> DRV : reported_code[id] の同じコードで離す（レイヤーの途中で離しても詰まらない）
+  end
+  DRV -> INP : input_event(EV_MSC, MSC_SCAN, id)\ninput_report_key(code, pressed)
+  DRV -> INP : input_sync()
+end
+
+INP -> VT : input handler（kbd_event）
+VT -> TTY : キーコードを文字に変換して tty0 の入力へ
+TTY -> SH : 行規律を通して read() に届く
+SH --> TTY : 出力（echo・コマンド結果）
+TTY --> U : fbcon が描画 → fb.c の遅延更新
+
+note over INP, SH #C8F0C8
+  実機で、ポーリング構成で ls と uname -a が打てて実行された（確かめたのは、これらに使う小文字・空白・- と決定だけ）。
+  割込み（IRQ 95）で読む構成は、A キー 1 回でカーネルが停止した
+end note
+note over INP
+  押し続け: 差分が無い間は何も報告せず、リピートは input 層（遅延 250 ms、周期 33 ms）が出す（設計。実機では未確認）
+end note
+note over DRV, SH #FFE2B3
+  ソフトウェアのデバウンスは無い。実機のチャタリングは未確認。
+  役割未確認の 12 キー（S1.1〜S7.1、S1.2、S6.3、S5.4、S5.8、S6.8）は F キー等に仮置き。
+  電源キーは KEY_POWER を出すだけで何も起きない設計（実機では未確認）
+end note
+@enduml

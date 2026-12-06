@@ -1,0 +1,54 @@
+@startuml memory-map
+!include style.puml
+title 図 4 メモリ配置（物理アドレスの帯と P0/P1/P2 の別名。SDRAM 0x0C000000〜）
+
+legend right
+  |= 色 |= 確度 |
+  |<#C8F0C8>| 実機で確認 |
+  |<#FFE2B3>| 未確認 |
+endlegend
+
+rectangle "物理アドレスの帯（SDRAM。小さい方が上）" as MAP {
+  note as T
+    |= 物理 |= P1（キャッシュ有） |= 内容 |= 誰が使うか |= 確度 |
+    |<#C8F0C8> 0x0C001000〜0x0C2A9134 | 0x8C001000〜 |<#C8F0C8> **Linux カーネル最終位置**（ゼロページ、_stext 0x0C002000、内蔵 initramfs 約 1 MiB）。OS の領域を上書きする | kboot、Linux | 実機 |
+    |<#FFE2B3> 0x0C000000〜（カーネルの帯を含む） | 0x8C000000〜 |<#FFE2B3> OS が使う領域。カーネルの最終位置はこの領域に重なり、OS へは戻らない | OS | 未確認 |
+    |<#C8F0C8> 0x0CA00000〜0x0CA527FF | 0x8CA00000（Linux fbdev）|<#C8F0C8> **VRAM** 528x320 RGB565 BE、0x52800 B（P2 は 0xACA00000） | LCDC、OS、Linux | 実機 |
+    |<#C8F0C8> 0x0D800000〜0x0D87FFFF | 0x8D800000〜 |<#C8F0C8> **R1** ローダの置き場 512 KiB（内訳は下の表）。実機で ADDIN 起動時に全 0 | ローダのステージ 1・ステージ 2・kboot | 実機 |
+    |<#C8F0C8> 0x0E500000〜0x0FF7FFFF | 0x8E500000〜 |<#C8F0C8> **R4** 約 26.5 MiB。kimg（2,785,844 B）の段階配置。検査 OK、別名なし。dp10ldh は検査に跡を残さず（25 点を保存・復元）、最初に書く直前をコミット点にする | ローダのステージ 1（read の宛先） | 実機（RAM OK） |
+  end note
+}
+
+rectangle "R1 の内訳（0x0D800000〜0x0D87FFFF。bootinfo は 0x80 バイト）" as R1 <<実機で確認>> {
+  note as T2
+    |= 物理 |= 内容 |
+    | 0x0D800000〜0x0D86FFFF | ペイロード（kboot）。最大 448 KiB |
+    | 0x0D870000〜0x0D87BFFF | スタック（48 KiB、下へ伸びる） |
+    | 0x0D87C000〜0x0D87CFFF | ダミーのベクタ表 |
+    | 0x0D87E000〜0x0D87EFFF | ステージ 2（P2 から実行） |
+    | 0x0D87F000〜0x0D87F07F | bootinfo（図 5）。r4 の値 |
+    | 0x0D87F100〜0x0D87F1DF | コマンドライン（220 文字まで） |
+    | 0x0D87F800〜0x0D87F8FF | dp10ldh のヘッダ検査の一時置き場（256 バイト。保存して読み、元へ戻す） |
+  end note
+}
+
+rectangle "CPU から見える別名" as ALIAS {
+  note as T3
+    |= 範囲 |= 名 |= 変換 |= 使い方 |
+    | 0x00000000〜0x7FFFFFFF | P0・U0 | MMU（TLB）が変換 | ADDIN の窓。MMU を切ると使えない |
+    | 0x70000000〜 | ADDIN TEXT 窓 | TLB が変換（物理の裏は未確認） | ステージ 1 の実行位置 |
+    | 0x74000000〜 | ADDIN DATA 窓 | TLB が変換（物理の裏は未確認） | *(0x74000000) = OS のディスパッチャ |
+    | 0x80000000〜0x9FFFFFFF | P1 | 物理 = 仮想 & 0x1FFFFFFF、キャッシュあり | OS・Linux・kboot が実行 |
+    | 0xA0000000〜0xBFFFFFFF | P2 | 同上、キャッシュなし | ステージ 2、ローダの書込み、VRAM、R4（0xAE500000〜） |
+    | 0xFF000000〜 | P4 制御 | | MMUCR FF000010、CCR FF00001C、PVR FF000030、PRR FF000044 |
+  end note
+}
+
+note bottom of MAP
+  RAM 64 MiB: 実機で確認したのは R4（0x0FF7FFFF まで）の書込み・読戻しと別名なしだけ。
+  R4 の上端より上は検査していない。
+  カーネルの「65536K」は CONFIG_MEMORY_SIZE の値で、実測ではない
+end note
+MAP -[hidden]down- R1
+R1 -[hidden]down- ALIAS
+@enduml

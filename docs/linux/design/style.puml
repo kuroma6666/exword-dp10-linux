@@ -1,0 +1,41 @@
+' DP10 設計図の共通スタイル。確度をステレオタイプと色で示す。
+'   <<実機で確認>> 実機の画面で確認した
+'   <<未確認>>     実機で確認していない（推定、仮定、未実装、触らないものを含む）
+skinparam shadowing false
+skinparam defaultFontName "Meiryo"
+skinparam defaultFontSize 12
+skinparam roundCorner 6
+skinparam ArrowColor #444444
+skinparam BackgroundColor #FFFFFF
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #555555
+  BackgroundColor<<実機で確認>> #C8F0C8
+  BackgroundColor<<未確認>> #FFE2B3
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #555555
+  BackgroundColor<<実機で確認>> #C8F0C8
+  BackgroundColor<<未確認>> #FFE2B3
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #555555
+  BackgroundColor<<実機で確認>> #C8F0C8
+  BackgroundColor<<未確認>> #FFE2B3
+}
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #555555
+  BackgroundColor<<実機で確認>> #C8F0C8
+  BackgroundColor<<未確認>> #FFE2B3
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #888888
+}
+skinparam note {
+  BackgroundColor #FFFFE0
+  BorderColor #999999
+}

@@ -1,0 +1,118 @@
+@startuml components
+!include style.puml
+title 図 1 全体構成（公式 OS - ローダ - Linux - initramfs と HW の対応）
+
+legend right
+  |= 色 |= 確度 |
+  |<#C8F0C8>| 実機で確認 |
+  |<#FFE2B3>| 未確認（推定・未実装・触らないものを含む） |
+  矢印: R = 読む、W = 書く、RW = 両方
+endlegend
+
+package "公式 OS（SD/内蔵から起動。書き換えない）" as OSP {
+  component "ファームウェア（起動コード）\nLCDC・パネルの初期化" as FW <<実機で確認>>
+  component "OS 本体\nメニュー・ファイル層" as OS <<実機で確認>>
+  component "ADDIN 機構\n.d01 を TLB 窓に載せて呼ぶ\nTEXT 0x70000000 / DATA 0x74000000" as ADDIN <<実機で確認>>
+  component "OS サービス（syscall）\nADDIN の DATA 窓の先頭 = ディスパッチャ\nN=1 画面更新、N=55/56/58/60 ファイル" as SVC <<実機で確認>>
+}
+
+package "ローダ（dp10ldg.d01 / dp10ldh.d01。loader/）" as LDP {
+  component "照合（dp10ldh だけ）\nldr_gate.h + include/dp10/gate.h\n機種・FW 版の表（CY761・CY762）と読むだけで比べる\n不一致なら何もせず OS へ戻る（戻り値 -2）" as GATE <<実機で確認>>
+  component "ステージ 1（loader.c + kimg_load.c）\nTLB 窓の上で動く C\nRAM 検査・ファイル読み・HDR 検査\n（dp10ldh は R4 に跡を残さず、コミット点・本体の和の検査つき）\n割込み禁止・R1 へ書込み" as S1 <<実機で確認>>
+  component "ステージ 2（stage.S）\nP2 で動くアセンブラ\n割込み/DMAC/INTC/タイマ/MMU/キャッシュ\n（止めた後に Linux が起動）" as S2 <<実機で確認>>
+  component "kboot（payload/kboot.c）\nkimg を最終位置へ写し\nゼロページを書いて _stext へ" as KB <<実機で確認>>
+}
+
+package "Linux 6.18.65（sh4aeb、overlay + 1 パッチ）" as LXP {
+  component "mach-dp10 ボード定義\nsetup.c / dp10.h\nメモリ予約・マシンベクタ" as BOARD <<実機で確認>>
+  component "intc 表\nsetup-dp10.c\n（drivers/sh/intc の表）" as KINTC <<実機で確認>>
+  component "clock-dp10.c\n固定 cpu_clk 100MHz（仮）" as KCLK <<未確認>>
+  component "timer.c\nclockevent ch0 / clocksource ch5" as KTMR <<実機で確認>>
+  component "console.c\n早期コンソール（VRAM 直描き）" as KCON <<実機で確認>>
+  component "fb.c\nfbdev + fb_deferred_io\n→ fbcon" as KFB <<実機で確認>>
+  component "lcd.c\ndp10_lcd_refresh()\n窓指定 + LCDC 設定 + ワンショット転送" as KLCD <<実機で確認>>
+  component "keys.c\nplatform driver dp10-keys（20 ms ポーリング）\n→ input → VT → tty0\n（実機で ls が打てた範囲）" as KKEY <<実機で確認>>
+  component "タッチ（IRQ0 / I2C）\nドライバなし" as KTCH <<未確認>>
+  component "ストレージ（MMCIF・SD・eMMC）\nドライバなし" as KSD <<未確認>>
+}
+
+package "initramfs（カーネルに内蔵。Buildroot + BusyBox 静的）" as IRP {
+  component "/init → inittab\n/proc・/sys をマウント" as INIT <<実機で確認>>
+  component "sh（tty0 に respawn）\n実機はプロンプトまで" as SH <<実機で確認>>
+}
+
+package "HW" as HWP {
+  component "INTC\nA4080000 帯（IPR/IMR/IMCR）\nA4140000 帯（IRQ ブロック）" as HINTC <<実機で確認>>
+  component "A44D タイマ 6ch\nA44D0030 + 0x20k" as HTMR <<実機で確認>>
+  component "RTC\nA413FEC0 帯" as HRTC <<未確認>>
+  component "LCDC FE940000/FE941000\n+ パネル（MPU 型、528x320）\nVRAM 0x0CA00000" as HLCD <<実機で確認>>
+  component "SH-DMAC\nFE008000 帯" as HDMA <<未確認>>
+  component "キースキャナ A44B0000 帯\n（ポーリングで読む。\n割込みで読む構成は停止）" as HKEY <<実機で確認>>
+  component "タッチ\nIRQ0 + PG0 + I2C A4470000 帯" as HTCH <<未確認>>
+  component "MMCIF A4CA0000 帯\n（SD・eMMC）" as HMMC <<未確認>>
+  component "MMU / キャッシュ\nMMUCR FF000010、CCR FF00001C" as HMMU <<実機で確認>>
+  component "SDRAM 0x0C000000〜\n（64MiB は仮定。R4 は検査済み）" as HRAM <<実機で確認>>
+}
+
+
+FW -[hidden]right- OS
+OS -right-> ADDIN : 起動
+ADDIN -right-> SVC
+ADDIN -down-> S1 : .d01 を呼ぶ
+S1 -left-> GATE : 先頭で呼ぶ（dp10ldh）
+S1 -right-> S2 : jmp
+S2 -right-> KB : jmp
+S1 -up-> SVC : N=1, N=55/58/60/56
+KB -down-> BOARD : _stext
+BOARD -[hidden]right- KINTC
+KINTC -[hidden]right- KCLK
+KCLK -[hidden]right- KTMR
+KTMR -[hidden]right- KCON
+KFB -[hidden]right- KLCD
+KLCD -[hidden]right- KKEY
+KKEY -[hidden]right- KTCH
+KTCH -[hidden]right- KSD
+BOARD -[hidden]down- KFB
+KINTC -[hidden]down- KLCD
+KCLK -[hidden]down- KKEY
+KTMR -[hidden]down- KTCH
+KCON -[hidden]down- KSD
+KCON -down-> KLCD : 描画のたびに更新
+KFB -> KLCD
+KTMR -[hidden]right- KCON
+KFB -down-> INIT : tty0 / fbcon
+KSD -[hidden]down- HRTC
+SH -[hidden]down- HMMU
+INIT -[hidden]down- HDMA
+KKEY -down-> SH : input → VT → tty
+INIT -right-> SH
+HINTC -[hidden]right- HTMR
+HTMR -[hidden]right- HRTC
+HRTC -[hidden]right- HLCD
+HLCD -[hidden]right- HDMA
+HDMA -[hidden]right- HKEY
+HKEY -[hidden]right- HTCH
+HTCH -[hidden]right- HMMC
+HMMC -[hidden]right- HMMU
+HMMU -[hidden]right- HRAM
+
+FW --> HLCD : W 起動時の初期化
+SVC --> HLCD : W N=1 の更新
+GATE --> HRAM : R OS の RAM（D・T・06A/06B ヘッダ。書かない）
+S1 --> HRAM : RW 検査・R4 へ読込み
+S1 --> HMMU : R MMUCR/CCR、ocbp
+S2 --> HDMA : W 停止（意味は推定）
+S2 --> HINTC : W 全要因マスク
+S2 --> HTMR : W 停止
+S2 --> HMMU : W AT=0・TI・キャッシュ破棄
+KB --> HRAM : W 最終位置へ複写
+KINTC --> HINTC : W 優先度・マスク解除
+KTMR --> HTMR : RW
+KCON --> HRAM : W VRAM（P2）
+KFB --> HRAM : W VRAM（P1）
+KLCD --> HLCD : RW 窓・設定・起動
+KKEY --> HKEY : RW 初期化・6 語読み・確認応答の書込み（20 ms ごと）
+KTCH ..> HTCH : なし
+KSD ..> HMMC : なし
+BOARD --> HMMU : RW ヘッド・TLB・キャッシュ（_stext）
+@enduml

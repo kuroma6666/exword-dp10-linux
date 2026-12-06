@@ -1,0 +1,8 @@
+build/
+*.elf
+*.map
+*.d01
+*.kimg
+*.bin
+__pycache__/
+out*/

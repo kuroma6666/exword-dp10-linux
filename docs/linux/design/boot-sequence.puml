@@ -1,0 +1,136 @@
+@startuml boot-sequence
+!include style.puml
+skinparam sequence {
+  ParticipantBackgroundColor #FFFFFF
+  LifeLineBorderColor #888888
+}
+title 図 2 起動シーケンス（メニュー選択から sh のプロンプトまで。ローダ dp10ldg・dp10ldh）
+
+legend right
+  |= 色 |= 確度 |
+  |<#C8F0C8>| 実機で確認 |
+  |<#FFE2B3>| 未確認 |
+endlegend
+
+actor "ユーザー" as U
+participant "公式 OS\n（メニュー・ADDIN 機構）" as OS
+participant "ステージ 1\nloader.c + kimg_load.c\n（TLB 窓の上）" as S1
+participant "OS サービス\n画面更新 / ファイル" as SVC
+participant "ステージ 2\nstage.S（P2 で実行）" as S2
+participant "kboot\nkboot.c（R1・P1）" as KB
+participant "Linux カーネル\n0x0C001000〜" as K
+participant "initramfs\n/init・BusyBox" as RF
+
+U -> OS : SD のルートに dp10kern.bin がある状態で、\nライブラリーでローダ（ADDIN）を選ぶ
+OS -> S1 : .d01 を TLB 窓へ載せて main(arg) を呼ぶ
+activate S1 #C8F0C8
+S1 -> S1 : arg = 1（読み込み直後の初期化の呼び出し）なら、何もせず -1 で return
+S1 -> S1 : ペイロード長・ステージ 2 長の上限検査
+
+group 機種・FW 版の照合（dp10ldh だけ。読むだけ）
+  S1 -> S1 : OS の RAM を読む: データ窓の先頭語・ディスパッチャ・表・06A/06B ヘッダ\n表（CY761・CY762 の 2 行）と完全一致で比べる
+  alt 一致しない（CY762 の行を足す前の XD-JTY6030 で確認）
+    S1 -> OS : DP10 形で版が不明なときだけ赤い 1 行「DPLK NG FW …」を出して OS へ戻る\n（DP10 形でなければ何も出さない）。戻り値は -2
+    note right #C8F0C8
+      戻り値が -12 の版は、入口が呼び直されたと見られ、固まった（リセットが要った）。
+      -2 の版はライブラリーへ戻り、キーが効いた
+    end note
+  else 一致（XD-Y6500・XD-JTY6030 で確認）
+    S1 -> S1 : 版 ID を覚える（後で bootinfo の BF_GATED と reserved[0] に書く）
+  end
+end
+
+group kimg_load（kimg_load.c）
+  S1 -> SVC : タイトル行を表示
+  S1 -> S1 : RAM 検査 R4 = 0x0E500000〜0x0FF7FFFF（P2）\ndp10ldg: 別名 → 全域 → 末尾\ndp10ldh: 別名 3 点と 25 点を「保存・書込み・読戻し・復元」（跡を残さない）
+  alt RAM NG
+    S1 -> OS #FFE2B3 : 「RAM NG」を表示して OS へ戻る（実機では未観測。dp10ldh の戻り値は -2）
+  else RAM OK（実機で確認）
+    S1 -> SVC : N=55 open(SD のルートの dp10kern.bin, mode=1)
+    note right #C8F0C8
+      実機で開けたのは SD のルートの dp10kern.bin だけ。
+      内蔵の追加コンテンツのパスは未解明（戻り値が負）
+    end note
+    alt 開けない（実機で確認）
+      S1 -> OS : 「OPEN NG: no path opened」を表示して OS へ戻る
+    else 開けた（fd）
+      S1 -> SVC : N=58 get_filesize
+      alt サイズ NG
+        S1 -> OS #FFE2B3 : OS へ戻る（実機では未観測）
+      else
+        opt dp10ldh だけ: コミット点より前の検査
+          S1 -> SVC : 先頭 256 バイトを R1 の中の一時領域へ読み（N=60）、close
+          S1 -> S1 : ヘッダを検査（HDR NG なら R4 に触れずに OS へ戻る。戻り値 -2）
+          S1 -> SVC : 同じパスを開き直し、サイズが同じことを確認
+          S1 -> S1 : 画面「COMMIT: R4 WRITE NEXT. NO OS RETURN」\n（ここから R4 へ書く。これ以降の失敗は OS へ戻らず止まる）
+        end
+        loop 64 KiB ずつ
+          S1 -> SVC : N=60 read（R4 の P2 へ）
+        end
+        note right #FFE2B3
+          READ 失敗（戻り値 0 以下）は、dp10ldg では OS へ戻る（実機では未観測）
+          dp10ldh では COMMIT の後なので、OS へ戻らず止まる
+        end note
+        S1 -> SVC : N=56 close
+        S1 -> S1 : 32 bit 語の和 SUM を表示\nヘッダ検査（magic・版・長さ・最終位置・エントリ）
+        alt HDR NG（dp10ldg）
+          S1 -> OS #FFE2B3 : OS へ戻る（実機では未観測）
+        end
+        opt dp10ldh だけ: 読み直した像の検査
+          S1 -> S1 : ヘッダが検査したものと同じか確認\n本体の和（kimg ヘッダ +0x1C。0 なら「和なし」）と BODY SUM を比べる
+          alt 不一致（XD-JTY6030 で確認）
+            S1 -> S1 : 画面に「STOPPED AFTER R4 WRITE. NO OS RETURN」「BODY SUM … NG」「RESET REQUIRED」\n割込みを禁止して空ループで止まる（OS へ戻らない。止まった後の復帰は実機で確かめていない）
+          else 一致（BODY SUM OK。XD-Y6500・XD-JTY6030 で確認）
+            S1 -> S1 : 「ALL OK. JUMP TO KERNEL」
+          end
+        end
+      end
+    end
+  end
+end
+
+S1 -> S1 : kimg の magic を再確認
+S1 -> SVC : OS の画面更新を呼ぶ\n（割込みを使うので、禁止する前に呼ぶ）
+S1 -> S1 : 割込みを禁止。変更前の CPU 状態を bootinfo へ
+note over S1 #FFE2B3
+  ここから先は OS へ戻る経路がない（復帰のうち、実機で確かめたのはリセット孔だけ。電池抜きは未試験）
+end note
+S1 -> S1 : R1 と最終位置の帯のキャッシュを追い出す
+S1 -> S1 : P2 でステージ 2・kboot・ダミーのベクタ表・bootinfo・cmdline を R1 へ書く
+S1 -> S2 : ステージ 2 へ jmp（r4=bootinfo、r5=kboot）
+deactivate S1
+
+activate S2 #C8F0C8
+S2 -> S2 : 割込み・例外の受付を止め、VBR をダミー表へ
+S2 -> S2 : SH-DMAC・INTC・A44D タイマを止める（レジスタの意味は推定）
+S2 -> S2 : MMU を切り、TLB を全て無効にする
+S2 -> S2 : R1 と VRAM の P1 ラインのキャッシュを捨てる
+S2 -> KB : ペイロードの先頭へ jmp
+deactivate S2
+
+activate KB #C8F0C8
+KB -> KB : R4 の本体を 0x0C001000 へ複写（約 2.8 MB、P2）
+KB -> KB : ゼロページを 0 で埋め、+0x100 にコマンドライン\n"console=tty0 rdinit=/init"
+KB -> KB : 最終位置とゼロページのキャッシュを捨てる
+KB -> K : entry() = 0x8C002000（_stext）。r4 は渡さない
+deactivate KB
+
+activate K #C8F0C8
+K -> K : _stext が SR・VBR・MMU を設定
+K -> K : setup_arch → dp10_setup: 早期コンソール（VRAM 直描き）\nmem_reserve: VRAM を memblock_reserve
+K -> K : intc 登録、clock 登録（固定 cpu_clk）、dp10_timer_init: ch0 clockevent・ch5 clocksource
+K -> K : "Calibrating delay loop (skipped)"、"Memory: 61472K/65536K"
+K -> K : fb.c 登録 → fbcon が tty0 を取り、boot console を外す\n"Console: switching to colour frame buffer device 66x40"
+K -> K : keys.c: device_initcall で dp10-keys 登録（20 ms ポーリング）
+note right #C8F0C8
+  実機で ls が打てた（割込みで読む構成は停止）。
+  全キーの対応は未確認
+end note
+K -> RF : Run /init as init process（カーネル時刻 約 5.6 秒）
+deactivate K
+activate RF #C8F0C8
+RF -> RF : inittab: /proc・/sys をマウント、"DP10 Linux (BusyBox init)"
+RF -> RF : tty0::respawn:-/bin/sh、/etc/profile が uname・interrupts を表示
+RF --> U : dp10# プロンプト（実機で確認）
+deactivate RF
+@enduml

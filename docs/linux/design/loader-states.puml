@@ -1,0 +1,111 @@
+@startuml loader-states
+!include style.puml
+title 図 3 ローダの状態機械（ステージ 1 → ステージ 2 → 引き継ぎ。dp10ldg と dp10ldh の経路）
+
+legend right
+  |= 色 |= 確度 |
+  |<#C8F0C8>| 実機で確認 |
+  |<#FFE2B3>| 未確認 |
+  戻り値 -n は main() の return（理由コード）。dp10ldh は OS へ戻る全経路で実際の戻り値を -2 にする
+  OS へ戻った状態は ADDIN の終了。止まる状態（HALT）は OS へ戻らない
+endlegend
+
+[*] --> 起動 : OS が main(arg) を呼ぶ
+
+state "ステージ 1（loader.c / kimg_load.c。TLB 窓の上の C。OS が生きている）" as STAGE1 {
+  state 起動 <<実機で確認>>
+  state "照合（dp10ldh だけ）\nOS の RAM を読むだけ\n表（CY761・CY762）と完全一致" as GATE <<実機で確認>>
+  state "RAM 検査\ndp10ldg: R4 の別名・全域・末尾\ndp10ldh: 別名 3 点 + 25 点（復元する）" as RAMCHK <<実機で確認>>
+  state "OPEN\nSD のルートの dp10kern.bin\nmode=1（読み取り専用）" as OPEN <<実機で確認>>
+  state "SIZE\nN=58" as SIZE <<実機で確認>>
+  state "コミット点の前の検査（dp10ldh だけ）\n先頭 256 B を R1 の一時領域へ読み、ヘッダ検査\n開き直してサイズ確認" as PEEK <<実機で確認>>
+  state "COMMIT\nR4 へ最初に書く直前" as COMMIT <<実機で確認>>
+  state "READ\n64 KiB ずつ R4 へ" as READ <<実機で確認>>
+  state "CLOSE・SUM・HDR 検査\n'DP1K''IMG1'・版 1・長さ・宛先" as HDR <<実機で確認>>
+  state "読み直した像の検査（dp10ldh だけ）\nヘッダ同一・BODY SUM（kimg +0x1C）" as BSUM <<実機で確認>>
+  state "kimg_ok\nmagic 再確認" as KOK <<実機で確認>>
+  state "OS の画面更新\n（OS の割込みを使う）" as N1 <<実機で確認>>
+  state "割込み禁止\n変更前の CPU 状態を保存" as MASK <<実機で確認>>
+  state "キャッシュの追い出し\nR1 と最終位置の帯" as OCBP <<実機で確認>>
+  state "P2 で書込み\nステージ 2・kboot・ベクタ表・bootinfo" as WR <<実機で確認>>
+
+  起動 --> GATE : arg != 1（初期化の呼び出しでない）\n長さ検査 OK（dp10ldh）
+  起動 --> RAMCHK : 同（dp10ldg は照合なし）
+  GATE --> RAMCHK : 一致
+  RAMCHK --> OPEN : RAM OK
+  OPEN --> SIZE : fd >= 0
+  SIZE --> PEEK : 0x100 < size <= R4（dp10ldh）
+  SIZE --> READ : 同（dp10ldg）
+  PEEK --> COMMIT : HDR OK・サイズ同一
+  COMMIT --> READ
+  READ --> HDR : 全バイト読込み
+  HDR --> BSUM : dp10ldh
+  HDR --> KOK : HDR OK（dp10ldg）
+  BSUM --> KOK : BODY SUM OK（または HDR 1C NONE）
+  KOK --> N1
+  N1 --> MASK
+  MASK --> OCBP
+  OCBP --> WR
+}
+
+state "OS へ戻る（ADDIN 終了。OS が画面を描き直す）" as BACK <<実機で確認>>
+state "止まる（HALT）\nSTOPPED AFTER R4 WRITE. NO OS RETURN\n理由・RESET REQUIRED を表示し、IMASK=15 の空ループ\n復帰: リセット孔は別の場面で実機で確認。この状態からは未確認。電池抜きは未試験" as HALT <<実機で確認>>
+起動 --> BACK : 初期化の呼び出し -1 / 長さ超過 -2
+GATE --> BACK : 不一致 -10（DP10 形でない。表示なし）/ -12（版が不明。赤い 1 行）\ndp10ldh の実際の戻り値は -2（実機で確認）
+PEEK --> BACK : ヘッダ読込み・HDR・開き直しの失敗 -6〜-9（R4 は無傷）
+READ --> HALT : read エラー（実機では未観測）
+HDR --> HALT : ヘッダ変化（実機では未観測）
+BSUM --> HALT : BODY SUM NG（実機で確認）
+RAMCHK --> BACK : RAM NG -5
+OPEN --> BACK : どれも開けない -6（実機で確認）
+SIZE --> BACK : SIZE NG -7
+READ --> BACK : READ NG -8（dp10ldg）
+HDR --> BACK : HDR NG -9（dp10ldg）
+KOK --> BACK : magic 不一致 -4
+
+note bottom of BACK
+  実機で観測した戻りは、OPEN NG と照合の不一致（-2 で戻る版）。
+  RAM NG・SIZE NG・READ NG・HDR NG への戻りは実機では未観測。
+  dp10ldh は、COMMIT より後の失敗では OS へ戻らず HALT で止まる。
+  割込み禁止の後に戻る経路はない
+end note
+
+WR --> STAGE2 : ステージ 2 へ jmp（P2）\n（r4=bootinfo）
+
+state "ステージ 2（stage.S。P2 で実行。MMU を通らない・キャッシュされない）" as STAGE2 {
+  state "割込み・例外の受付を止める\nVBR をダミー表へ" as T1 <<実機で確認>>
+  state "SH-DMAC 停止" as T3 <<未確認>>
+  state "INTC 全要因マスク" as T4 <<未確認>>
+  state "A44D タイマ 6ch 停止" as T5 <<未確認>>
+  state "MMU 切断\nTLB 全無効" as T6 <<実機で確認>>
+  state "キャッシュ破棄\nR1 と VRAM の P1 ライン" as T7 <<未確認>>
+  [*] --> T1
+  T1 --> T3
+  T3 --> T4
+  T4 --> T5
+  T5 --> T6
+  T6 --> T7
+}
+
+STAGE2 --> KBOOT : ペイロードの先頭へ jmp
+
+state "kboot（P1・MMU オフ・割込み受付停止）" as KBOOT {
+  state "kimg 本体を 0x0C001000 へ複写（P2）" as K1 <<実機で確認>>
+  state "ゼロページ 0 クリア\n+0x100 にコマンドライン" as K2 <<実機で確認>>
+  state "最終位置・ゼロページの\nキャッシュを捨てる" as K3 <<実機で確認>>
+  [*] --> K1
+  K1 --> K2
+  K2 --> K3
+}
+
+KBOOT --> LINUX : entry() = 0x8C002000（_stext）\nOS・ローダへは戻らない
+state "Linux _stext\nSR・VBR・MMU を自分で設定" as LINUX <<実機で確認>>
+LINUX --> [*]
+
+note right of STAGE2
+  ステージ 2 が止める対象のレジスタの意味は推定（未確認）。
+  実機では「止めた後に Linux が起動した」ことのみ確認。
+  止めていないもの: LCDC、MMCIF・SD、キースキャナ設定、RTC、
+  CPG、BSC、BLT、GPVG。NMI は BL=1 でも受け付ける
+end note
+@enduml

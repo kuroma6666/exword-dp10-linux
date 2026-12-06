@@ -1,0 +1,97 @@
+@startuml boot-protocol
+!include style.puml
+title 図 5 ブートプロトコル v1（kimg のヘッダ、bootinfo、ゼロページ、入口の CPU 状態）
+
+legend right
+  |= 色 |= 確度 |
+  |<#C8F0C8>| 実機で確認（kimg の SUM、cmdline が効いて /init が動いた） |
+  |<#FFE2B3>| 未確認 |
+endlegend
+
+class "kimg ヘッダ（dp10kern.bin の先頭 0x100 バイト）\ntools/mkkimg.py が作る。全てビッグエンディアン" as KIMG <<実機で確認>> {
+  +0x00 magic : 'DP1K' 'IMG1'（8 B）
+  +0x08 version : u32 = 1
+  +0x0C size : u32  vmlinux.bin の長さ（実機 0x002A8134）
+  +0x10 dst : u32  最終位置の物理（0x0C001000）
+  +0x14 entry : u32  _stext の P1（0x8C002000）
+  +0x18 zero_page : u32  ゼロページの物理（0x0C001000）
+  +0x1C body_sum : u32  本体（+0x100 以降）の 32 bit 語の和。0 = 和なし。dp10ldh だけが読む
+  +0x20 cmdline : char[224]  NUL 終端、220 文字まで。既定 "console=tty0 rdinit=/init"
+  --
+  +0x100 以降: vmlinux.bin（_text から）
+}
+
+class "struct bootinfo（0x0D87F000、0x80 B）\ninclude/dp10/boot.h が正本。r4 の値" as BI <<実機で確認>> {
+  +0x00 magic = 'DP10' (0x44503130)
+  +0x04 version = 1（v0 のローダは 0）
+  +0x08 size = 0x80
+  +0x0C flags  bit0 BF_REFRESHED  bit1 BF_GATED（照合を通った。dp10ldh）
+  +0x10 vram_phys = 0x0CA00000
+  +0x14 screen_w = 528    +0x18 screen_h = 320
+  +0x1C pixfmt = 1（RGB565 BE）
+  +0x20 ram_base = 0x0C000000
+  +0x24 ram_size = 0x04000000  [仮定]
+  +0x28 payload_phys / +0x2C payload_size
+  +0x30 free_lo = 0x0D800000 / +0x34 free_hi = 0x0D880000
+  +0x38 old_sr  +0x3C old_vbr  +0x40 old_gbr
+  +0x44 old_mmucr  +0x48 old_ccr  +0x4C pvr  +0x50 prr
+  +0x54 cmdline : P1 アドレス（0x8D87F100）
+  +0x58 initrd_start = 0  +0x5C initrd_size = 0
+  --v1--
+  +0x60 kernel_src = 0x0E500000 + 0x100
+  +0x64 kernel_dst  +0x68 kernel_size
+  +0x6C kernel_entry  +0x70 zero_page
+  +0x74 reserved[0] : BF_GATED のとき照合した版 ID（1 = CY761、2 = CY762）
+  +0x78 reserved[1..2]
+}
+
+class "Linux/SH ゼロページ boot_params\n物理 0x0C001000（4 KiB）\nkboot が 0 で埋めて cmdline だけ書く" as ZP <<実機で確認>> {
+  +0x000 MOUNT_ROOT_RDONLY = 0
+  +0x004 RAMDISK_FLAGS = 0
+  +0x008 ORIG_ROOT_DEV = 0
+  +0x00C LOADER_TYPE = 0
+  +0x010 INITRD_START = 0
+  +0x014 INITRD_SIZE = 0
+  +0x100 COMMAND_LINE : char[256]
+}
+
+class "ペイロード（kboot）入口の CPU 状態\nステージ 2 が jmp 0x8D800000 で渡す" as ST1 <<未確認>> {
+  PC = 0x8D800000（P1）
+  SR: MD=1 RB=0 BL=1 IMASK=15
+  VBR = 0x8D87C000（自己ループ表）
+  r4 = 0x8D87F000（bootinfo）、r5 = 0x8D800000
+  r15 = 0x8D87C000（下へ伸びる）、PR = GBR = 0
+  MMUCR: AT=0、TI 実行済み（P1/P2 は物理 = 仮想 & 0x1FFFFFFF）
+  CCR: OS のまま。R1 と VRAM の P1 ラインは破棄済み
+  FPU: SR.FD=0、FPSCR は OS のまま
+}
+
+class "Linux _stext 入口の CPU 状態\nkboot が entry() で渡す" as ST2 <<未確認>> {
+  PC = 0x8C002000（_stext）
+  SR: BL=1 IMASK=15 のまま（_stext が設定し直す）
+  MMU オフ・割込み受付停止
+  r4 = 未規定（DTB を使わない。ボードファイル方式）
+  最終位置とゼロページの P1 ラインは破棄済み
+}
+
+class "周辺の状態（ステージ 2 の後）" as PER <<未確認>> {
+  INTC: 全要因マスク、IPR は OS のまま
+  A44D タイマ 6ch: 停止
+  SH-DMAC: 停止
+  LCDC: OS が設定したまま（走査は続く）
+  キースキャナ・MMCIF・RTC・CPG: 触らない
+}
+
+KIMG ..> BI : ローダのステージ 1 が\nkernel_*・cmdline を写す
+BI ..> ZP : kboot が\ncmdline を +0x100 へ
+BI ..> ST1 : r4
+ST1 --> ST2 : kboot の\nentry()
+ST1 .. PER
+
+note bottom of KIMG
+  実機の dp10kern.bin: 2,785,844 B、SUM 540498C4。
+  ヘッダ検査: magic・版 1・size+0x100 == ファイル長・
+  dst >= 0x0C000000 かつ終端 < 0x0CA00000・entry が P1。
+  dp10ldh はさらに、読み込み後の BODY SUM と +0x1C を比べる（0 なら比べない）
+end note
+@enduml
