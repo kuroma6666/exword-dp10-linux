@@ -15,6 +15,7 @@ typedef unsigned int u32;
 #define DP5_RAM_P2 0xAC000000u
 
 #define DP5_VRAM_PHYS 0x0C200000u
+#define DP5_VRAM_P1 0x8C200000u
 #define DP5_VRAM_P2 0xAC200000u
 #define DP5_VRAM_BYTES 0x00052800u /* 528 x 320 x 2 */
 #define DP5_SCREEN_W 528
@@ -38,6 +39,7 @@ typedef unsigned int u32;
 typedef char dp5_chk_stub_in_band[(DP5_STUB_PHYS + DP5_STUB_MAX <= DP5_BAND_LIMIT_PHYS) ? 1 : -1];
 typedef char dp5_chk_zimg_after_vram[(DP5_ZIMG_PHYS >= DP5_VRAM_PHYS + DP5_VRAM_BYTES) ? 1 : -1];
 typedef char dp5_chk_zimg_pos[(DP5_ZIMG_P1 == (DP5_ZIMG_PHYS | 0x80000000u) && DP5_ZIMG_P2 == (DP5_ZIMG_PHYS | 0xA0000000u)) ? 1 : -1];
+typedef char dp5_chk_vram_pos[(DP5_VRAM_P1 == (DP5_VRAM_PHYS | 0x80000000u) && DP5_VRAM_P2 == (DP5_VRAM_PHYS | 0xA0000000u)) ? 1 : -1];
 typedef char dp5_chk_stub_pos[(DP5_STUB_P2 == (DP5_STUB_PHYS | 0xA0000000u)) ? 1 : -1];
 
 /* zImage の大きさ(OS のファイル API が返す値)を受け入れるか。1 = 受け入れる。負・小さすぎ・MAX 超過は 0。OS を止める前に呼ぶ。 */
