@@ -56,8 +56,26 @@ SoC の型番を断定するものではない。
   - 確かめたキーは、この 2 つのコマンドに使う小文字・空白・`-` と決定だけである。
   - ほかのキーは確かめていない。
 
+## DP5（XD-A4850）のプロトタイプ
+
+ブランチ `prototype/dp5` に、DATAPLUS 5（XD-A4850）への Linux の移植のプロトタイプを置く。
+
+- 対象は XD-A4850 だけである。DP10 の 2 機種とは別の世代である。
+- DP10 の移植をベースに、DP5 へ、tinyconfig のカーネル構成で移植した。
+  - CPU は SH7305 系、RAM は 8 MiB、タイマは TMU0 である。
+  - 画面は、外付け LCD への DMA 転送のコンソールである。
+  - キーは、KEYSC のポーリングで読む。
+  - rootfs は BusyBox の `sh` の initramfs である。
+- zImage は約 790 KB で、起動後の空きメモリは約 4.4 MB である。
+- ローダ `dp5ld` は、XD-A4850 のファームウェア 02.01 以外では起動しない。
+- 実機で、`sh` から `ls` と `echo hi` が動いた。
+  - 本リポジトリのソースでビルドし直したローダは、実機で動かしていない。
+- 詳細は [docs/linux/dp5-port.md](docs/linux/dp5-port.md) と [docs/linux/dp5-keymap.md](docs/linux/dp5-keymap.md)。
+- DP10 のビルド結果は、このブランチの追加で変わらない。
+
 ## 目次
 
+- [DP5（XD-A4850）のプロトタイプ](#dp5xd-a4850のプロトタイプ)
 - [状態](#状態)
 - [文書の案内](#文書の案内)
 - [用語集](#用語集)
@@ -159,6 +177,8 @@ SoC の型番を断定するものではない。
   - 照合つきローダは 9 節にある。
 - [docs/linux/linux-hw-notes.md](docs/linux/linux-hw-notes.md): 割込み・タイマ・キー・画面のハードウェア
 - [docs/linux/dp10-keymap.md](docs/linux/dp10-keymap.md): キーボードドライバとキーマップ
+- [docs/linux/dp5-port.md](docs/linux/dp5-port.md): DP5（XD-A4850）への移植のプロトタイプ。構成、実機で確かめたこと、ビルド
+- [docs/linux/dp5-keymap.md](docs/linux/dp5-keymap.md): DP5 のキーマップ
 
 ### docs/linux/design: 設計図（PlantUML と SVG）
 
@@ -223,7 +243,7 @@ SoC の型番を断定するものではない。
   - 条文の全文は `LICENSE-docs` にある。
 - ローダ、共有ヘッダ、ツール、ビルドの入口は、MIT ライセンスで提供する。
   - 条文は、リポジトリ直下の `LICENSE-MIT` にある。
-  - 対象は、`loader/`、`include/`、`tools/`、最上位の `Makefile`、`third_party/deps.lock`。
+  - 対象は、`loader/`、`loader-dp5/`、`include/`、`tools/`、最上位の `Makefile`、`third_party/deps.lock`。
   - ほかのアドインへ取り込みやすくするためである。
 - `linux/` は、GPL-2.0-only で提供する。
   - 条文は、リポジトリ直下の `LICENSE`（GNU GPL v2 の本文）にある。
@@ -231,7 +251,7 @@ SoC の型番を断定するものではない。
 - `.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` は、GPL-2.0-only のままにする。
   - `third_party/` の一覧のライセンスは、列挙した第三者のものには及ばない。
     - 第三者のものは、Linux、Buildroot など。
-- ローダの `.d01` は、`loader/` と `include/` のソースだけから作られる。
+- ローダの `.d01` は、`loader/`、`loader-dp5/` と `include/` のソースだけから作られる。
   - 第三者のライブラリを含まない。
     - libdataplus、libgraphics、newlib、libgcc。
   - 起動コード crt0 も含まない。
