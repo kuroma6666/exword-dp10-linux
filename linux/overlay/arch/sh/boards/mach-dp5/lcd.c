@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * DP5 LCD refresh: the ONLY place that knows how to make the panel show what is in the
+ * frame buffer. It repeats the SDK's lcdc_copy_vram() (libdataplus src/graphics/lcdc.c):
+ *
+ *  1. command 0x2C (memory write): PORTR bit 4 cleared, 0x2C written to the LCD port, PORTR
+ *     bit 4 set again (read-modify-write).
+ *  2. DMAC0 ch3 copies the frame buffer to the LCD port (fixed destination), as the SDK does
+ *     for the whole 0x52800 bytes: TCR3 = pixels/16 units of 32 bytes, CHCR3 = 0x40101401,
+ *     DMAOR.DME set last, wait for TE.
+ *
+ * The panel window (commands 0x2A / 0x2B, the SDK's lcdc_set_window) is NOT written: a test
+ * add-in that used only these two steps drew full screens on the real XD-A4850, so the OS leaves the
+ * full-screen window set. The LCD IC initialisation (power, clocks, display on) is done by the OS
+ * and is not repeated either. Nothing but PORTR bit 4, the LCD port (0x2C) and the DMAC0 ch3
+ * registers is written.
+ *
+ * Default (top = 0): ONE transfer of the whole frame buffer after one 0x2C, as the SDK does.
+ * Only with DP5_LCD_RING (dp5.h) the console passes top > 0 and the frame buffer is sent in two
+ * pieces after one 0x2C: lines top..319, then lines 0..top-1. That assumes the panel's write
+ * pointer goes on across the two transfers (as with the MIPI DCS memory write); not confirmed
+ * on the device.
+ *
+ * Every wait is bounded, so a missing status bit cannot hang the kernel. Calls are serialised
+ * with a raw spinlock (printk may come from any context).
+ */
+#include <linux/io.h>
+#include <linux/kernel.h>
+#include <linux/spinlock.h>
+#include "dp5.h"
+
+#define DMA_WAIT_MAX	2000000u	/* reads of CHCR3; shrunk to 16 after one timeout */
+
+static DEFINE_RAW_SPINLOCK(dp5_lcd_lock);
+static unsigned long dma_wait = DMA_WAIT_MAX;
+
+static inline void synco(void)
+{
+	asm volatile(".word 0x00ab" ::: "memory");	/* synco (SH-4A) */
+}
+
+static inline void port_write(u16 v)
+{
+	__raw_writew(v, (void __iomem *)DP5_LCD_PORT_P2);
+	synco();
+}
+
+static void portr_set(u8 mask, bool on)
+{
+	u8 v = __raw_readb((void __iomem *)DP5_PORTR);
+
+	__raw_writeb(on ? (v | mask) : (v & ~mask), (void __iomem *)DP5_PORTR);
+	synco();
+}
+
+static void panel_cmd(u16 cmd)
+{
+	portr_set(DP5_PORTR_RS, false);
+	port_write(cmd);
+	portr_set(DP5_PORTR_RS, true);
+}
+
+/* lines: whole frame-buffer lines (multiple of 8, so the unit count is exact) starting at line 'first' */
+static void dma_lines(unsigned int first, unsigned int lines)
+{
+	unsigned long n = dma_wait;
+	u16 dmaor;
+
+	__raw_writel((DP5_LCD_W * lines) >> 4, (void __iomem *)DP5_DMAC0_TCR3);
+	__raw_writel(DP5_VRAM_PHYS + first * DP5_LCD_W * 2, (void __iomem *)DP5_DMAC0_SAR3);
+	__raw_writel(DP5_LCD_PORT_PHYS, (void __iomem *)DP5_DMAC0_DAR3);
+	dmaor = __raw_readw((void __iomem *)DP5_DMAC0_DMAOR);
+	__raw_writew(dmaor & 0xfffe, (void __iomem *)DP5_DMAC0_DMAOR);
+	__raw_writel(0x40101401, (void __iomem *)DP5_DMAC0_CHCR3);
+	__raw_writew(__raw_readw((void __iomem *)DP5_DMAC0_DMAOR) | 1, (void __iomem *)DP5_DMAC0_DMAOR);
+	while (!(__raw_readl((void __iomem *)DP5_DMAC0_CHCR3) & 2) && n)
+		n--;
+	dma_wait = n ? DMA_WAIT_MAX : 16;
+}
+
+void dp5_lcd_refresh(unsigned int top)
+{
+	unsigned long flags;
+	bool bypass = oops_in_progress;
+
+	/* oops / panic: go on even if the lock is held (UP: the holder cannot run again) */
+	if (bypass)
+		local_irq_save(flags);
+	else
+		raw_spin_lock_irqsave(&dp5_lcd_lock, flags);
+	if (top >= DP5_LCD_H)
+		top = 0;
+	panel_cmd(0x2c);
+	dma_lines(top, DP5_LCD_H - top);
+	if (top)
+		dma_lines(0, top);
+	if (bypass)
+		local_irq_restore(flags);
+	else
+		raw_spin_unlock_irqrestore(&dp5_lcd_lock, flags);
+}

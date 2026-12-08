@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# DP5 (XD-A4850) の initramfs の init。画面に短い案内を出し、本体のキーで打てる sh を起動する。
+# 画面のフォントは ASCII だけなので、出力は英語にする。
+# PID 1 が終わると panic するので、sh が終わったら起動し直す。sh は /dev/ttyDP0 を開いて制御端末にする
+# (setsid で新しいセッションを作ってから開くと、そのセッションの制御端末になる。Ctrl-C のキーが効く)。
+export PATH=/bin
+mount -t proc proc /proc
+mount -t devtmpfs devtmpfs /dev
+echo
+echo "=== DATAPLUS 5 Linux (BusyBox sh) ==="
+uname -a
+echo "keys: SYMBOL+q..p = 1..0, SHIFT = capitals, BACK = Ctrl-C"
+while true; do
+	setsid sh -c 'exec sh </dev/ttyDP0 >/dev/ttyDP0 2>&1' &
+	wait
+	echo "init: shell exited, restarting"
+done

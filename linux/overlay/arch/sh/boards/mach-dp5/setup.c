@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * CASIO EX-word DATAPLUS 5 (XD-A4850) board support.
+ *
+ * Same shape as mach-dp10: the kernel is started by a loader with the MMU off.
+ * Memory: 8 MiB at 0x0c000000. The OS frame buffer (0x0c200000, 0x52800 bytes) is
+ * reserved for the console (console.c), which sends it to the LCD with DMAC0 ch3 (lcd.c).
+ */
+#include <linux/init.h>
+#include <linux/kernel.h>
+#include <linux/memblock.h>
+#include <asm/machvec.h>
+#include "dp5.h"
+
+static void __init dp5_setup(char **cmdline_p)
+{
+	dp5_early_console_init();
+	pr_info("CASIO EX-word DATAPLUS 5 board support (boot protocol as DP10 v1)\n");
+}
+
+static void __init dp5_mem_reserve(void)
+{
+	memblock_reserve(DP5_VRAM_PHYS, DP5_VRAM_RESERVE);
+}
+
+static struct sh_machine_vector mv_dp5 __initmv = {
+	.mv_name	= "CASIO DP5",
+	.mv_setup	= dp5_setup,
+	.mv_mem_reserve	= dp5_mem_reserve,
+};

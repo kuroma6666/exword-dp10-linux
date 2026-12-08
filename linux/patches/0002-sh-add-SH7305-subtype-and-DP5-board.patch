@@ -1,0 +1,163 @@
+diff --git a/arch/sh/Kconfig b/arch/sh/Kconfig
+index 7d04db4..389647a 100644
+--- a/arch/sh/Kconfig
++++ b/arch/sh/Kconfig
+@@ -416,6 +416,14 @@ config CPU_SUBTYPE_SH7734
+ 	help
+ 	  Select SH7734 if you have a SH4A SH7734 CPU.
+ 
++config CPU_SUBTYPE_SH7305
++	bool "Support SH7305 processor (Casio, SH4AL-DSP class)"
++	select CPU_SH4AL_DSP
++	help
++	  Select SH7305 for the SoC of the CASIO EX-word DATAPLUS 5 (XD-A4850)
++	  and of Casio graphing calculators. The core reports PVR=0x10300b00,
++	  PRR=0x2c00, CVR=0x43440110 (CVR bit28 = 0: DSP, no FPU).
++
+ config CPU_SUBTYPE_DP10
+ 	bool "Support CASIO EX-word DP10 SoC"
+ 	select CPU_SH4A
+@@ -504,6 +512,23 @@ config CPU_SUBTYPE_SH7366
+ 
+ endchoice
+ 
++config SH7305_PCLK_HZ_ESTIMATED
++	int "SH7305 peripheral clock (Pphi) in Hz -- ESTIMATE, NOT MEASURED"
++	depends on CPU_SUBTYPE_SH7305
++	default 12288000
++	help
++	  Fixed value used for the TMU (TMU counts Pphi/4). The CPG is not read
++	  or written. 12.288 MHz is derived from FRQCR/PLLCR/FLLFRQ with the
++	  linux-casio SH7305 formula; it has not been measured on the device.
++
++config SH7305_CPU_CLK_HZ_PLACEHOLDER
++	int "SH7305 CPU clock in Hz -- PLACEHOLDER, NOT MEASURED"
++	depends on CPU_SUBTYPE_SH7305
++	default 100000000
++	help
++	  Only used by arch/sh to derive loops_per_jiffy (udelay). A value above
++	  the real clock makes delays longer than needed, never shorter.
++
+ source "arch/sh/mm/Kconfig"
+  
+ source "arch/sh/Kconfig.cpu"
+@@ -538,7 +563,8 @@ config SH_CLK_CPG_LEGACY
+ 	def_bool y if !CPU_SUBTYPE_SH7785 && !ARCH_SHMOBILE && \
+ 		      !CPU_SHX3 && !CPU_SUBTYPE_SH7757 && \
+ 		      !CPU_SUBTYPE_SH7734 && !CPU_SUBTYPE_SH7264 && \
+-		      !CPU_SUBTYPE_SH7269 && !CPU_SUBTYPE_DP10
++		      !CPU_SUBTYPE_SH7269 && !CPU_SUBTYPE_DP10 && \
++		      !CPU_SUBTYPE_SH7305
+ 
+ endmenu
+ 
+@@ -691,6 +717,10 @@ config ZERO_PAGE_OFFSET
+ 
+ config BOOT_LINK_OFFSET
+ 	hex
++	# DP5: the zImage must lie inside the 8 MiB RAM of the DATAPLUS 5, above the frame buffer
++	# used by the OS (it ends at 0x0c252800) and above the unpacked kernel (_end < 0x0c200000).
++	# 0x00254000 is the start of the largest RAM band that looked unused.
++	default "0x00254000" if SH_DP5
+ 	default "0x00210000" if SH_SHMIN
+ 	default "0x00810000" if SH_7780_SOLUTION_ENGINE
+ 	default "0x009e0000" if SH_TITAN
+diff --git a/arch/sh/boards/Kconfig b/arch/sh/boards/Kconfig
+index 57e6a30..b023f3d 100644
+--- a/arch/sh/boards/Kconfig
++++ b/arch/sh/boards/Kconfig
+@@ -382,6 +382,15 @@ config SH_DP10
+ 	  that is run as an add-in program, and it uses the LCD frame
+ 	  buffer at physical 0x0CA00000 and a built-in initramfs.
+ 
++config SH_DP5
++	bool "CASIO EX-word DATAPLUS 5 (XD-A4850)"
++	depends on CPU_SUBTYPE_SH7305
++	help
++	  Select this to build a kernel for the CASIO EX-word DATAPLUS 5.
++	  The kernel is started by a loader (boot protocol as DP10 v1) with the
++	  MMU off. RAM is 8 MiB at physical 0x0C000000; the OS frame buffer at
++	  physical 0x0C200000 is reserved.
++
+ source "arch/sh/boards/mach-r2d/Kconfig"
+ source "arch/sh/boards/mach-highlander/Kconfig"
+ source "arch/sh/boards/mach-sdk7780/Kconfig"
+diff --git a/arch/sh/boards/Makefile b/arch/sh/boards/Makefile
+index 0280a9a..3225424 100644
+--- a/arch/sh/boards/Makefile
++++ b/arch/sh/boards/Makefile
+@@ -35,5 +35,6 @@ obj-$(CONFIG_SH_X3PROTO)	+= mach-x3proto/
+ obj-$(CONFIG_SH_SH7763RDP)	+= mach-sh7763rdp/
+ obj-$(CONFIG_SH_LANDISK)	+= mach-landisk/
+ obj-$(CONFIG_SH_DP10)		+= mach-dp10/
++obj-$(CONFIG_SH_DP5)		+= mach-dp5/
+ obj-$(CONFIG_SH_LBOX_RE2)	+= mach-lboxre2/
+ obj-$(CONFIG_SH_RSK)		+= mach-rsk/
+diff --git a/arch/sh/include/asm/processor.h b/arch/sh/include/asm/processor.h
+index 2a0b571..966cc5c 100644
+--- a/arch/sh/include/asm/processor.h
++++ b/arch/sh/include/asm/processor.h
+@@ -37,6 +37,10 @@ enum cpu_type {
+ 
+ 	/* SH4AL-DSP types */
+ 	CPU_SH7343, CPU_SH7722, CPU_SH7366, CPU_SH7372,
++#ifdef CONFIG_CPU_SUBTYPE_SH7305
++	/* Added only for SH7305 so the DP10 image stays byte-identical (enum and cpu_name[] must stay aligned). */
++	CPU_SH7305,
++#endif
+ 
+ 	/* Unknown subtype */
+ 	CPU_SH_NONE
+diff --git a/arch/sh/kernel/cpu/proc.c b/arch/sh/kernel/cpu/proc.c
+index 5f6d0e8..b19056b 100644
+--- a/arch/sh/kernel/cpu/proc.c
++++ b/arch/sh/kernel/cpu/proc.c
+@@ -27,6 +27,10 @@ static const char *cpu_name[] = {
+ 	[CPU_MXG]	= "MX-G",	[CPU_SH7723]	= "SH7723",
+ 	[CPU_SH7366]	= "SH7366",	[CPU_SH7724]	= "SH7724",
+ 	[CPU_SH7372]	= "SH7372",	[CPU_SH7734]	= "SH7734",
++#ifdef CONFIG_CPU_SUBTYPE_SH7305
++	/* Added only for SH7305 so the DP10 image stays byte-identical (enum and cpu_name[] must stay aligned). */
++	[CPU_SH7305]	= "SH7305",
++#endif
+ 	[CPU_J2]	= "J2",
+ 	[CPU_SH_NONE]	= "Unknown"
+ };
+diff --git a/arch/sh/kernel/cpu/sh4/probe.c b/arch/sh/kernel/cpu/sh4/probe.c
+index ef4dd62..feefb27 100644
+--- a/arch/sh/kernel/cpu/sh4/probe.c
++++ b/arch/sh/kernel/cpu/sh4/probe.c
+@@ -143,6 +143,13 @@ void cpu_probe(void)
+ 		break;
+ 	case 0x300b:
+ 		switch (prr) {
++#ifdef CONFIG_CPU_SUBTYPE_SH7305
++		/* Added only for SH7305 so the DP10 image stays byte-identical (PRR 0xc0 must not match on DP10). */
++		case 0xc0: /* PRR 0x2c00 (XD-A4850) */
++			boot_cpu_data.type = CPU_SH7305;
++			boot_cpu_data.flags &= ~CPU_HAS_FPU;
++			break;
++#endif
+ 		case 0x20:
+ 			boot_cpu_data.type = CPU_SH7724;
+ 			boot_cpu_data.flags |= CPU_HAS_L2_CACHE;
+diff --git a/arch/sh/kernel/cpu/sh4a/Makefile b/arch/sh/kernel/cpu/sh4a/Makefile
+index 731e0ef..d4a15fb 100644
+--- a/arch/sh/kernel/cpu/sh4a/Makefile
++++ b/arch/sh/kernel/cpu/sh4a/Makefile
+@@ -16,6 +16,7 @@ obj-$(CONFIG_CPU_SUBTYPE_SH7723)	+= setup-sh7723.o
+ obj-$(CONFIG_CPU_SUBTYPE_SH7724)	+= setup-sh7724.o
+ obj-$(CONFIG_CPU_SUBTYPE_SH7734)	+= setup-sh7734.o
+ obj-$(CONFIG_CPU_SUBTYPE_DP10)	+= setup-dp10.o
++obj-$(CONFIG_CPU_SUBTYPE_SH7305)	+= setup-sh7305.o
+ obj-$(CONFIG_CPU_SUBTYPE_SH7366)	+= setup-sh7366.o
+ obj-$(CONFIG_CPU_SUBTYPE_SHX3)		+= setup-shx3.o intc-shx3.o
+ 
+@@ -35,6 +36,7 @@ clock-$(CONFIG_CPU_SUBTYPE_SH7723)	:= clock-sh7723.o
+ clock-$(CONFIG_CPU_SUBTYPE_SH7724)	:= clock-sh7724.o
+ clock-$(CONFIG_CPU_SUBTYPE_SH7734)	:= clock-sh7734.o
+ clock-$(CONFIG_CPU_SUBTYPE_DP10)	:= clock-dp10.o
++clock-$(CONFIG_CPU_SUBTYPE_SH7305)	:= clock-sh7305.o
+ clock-$(CONFIG_CPU_SUBTYPE_SH7366)	:= clock-sh7366.o
+ clock-$(CONFIG_CPU_SUBTYPE_SHX3)	:= clock-shx3.o
+ 

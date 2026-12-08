@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/*
+ * CASIO EX-word DATAPLUS 5 (XD-A4850) board definitions.
+ *
+ * The LCD transfer follows the public SDK's lcdc.c (libdataplus). The frame buffer format
+ * (RGB565) is as the SDK's create_rgb16.
+ */
+#ifndef __DP5_H
+#define __DP5_H
+
+#include <linux/mm.h>
+#include <linux/sizes.h>
+
+/* OS frame buffer: 528x320, 16 bit per pixel (RGB565 as the SDK's create_rgb16). */
+#define DP5_VRAM_PHYS		0x0c200000UL
+#define DP5_VRAM_P2		0xac200000UL	/* uncached alias */
+#define DP5_LCD_W		528
+#define DP5_LCD_H		320
+#define DP5_VRAM_BYTES		(DP5_LCD_W * DP5_LCD_H * 2)	/* 0x52800 */
+#define DP5_VRAM_RESERVE	ALIGN(DP5_VRAM_BYTES, PAGE_SIZE)
+
+/* External LCD IC: 16 bit port (area 5) and the register-select pin on PORTR bit 4 (0 = command). */
+#define DP5_LCD_PORT_PHYS	0x14000000UL
+#define DP5_LCD_PORT_P2		0xb4000000UL
+#define DP5_PORTR		0xa405013cUL
+#define DP5_PORTR_RS		0x10
+
+/* Key scanner (KEYSC): six 16 bit words, one bit per key, pressed = 1 (docs/linux/dp5-keymap.md) */
+#define DP5_KEY_BASE		0xa44b0000UL
+
+/* DMAC0 channel 3 (the registers the SDK uses) */
+#define DP5_DMAC0_SAR3		0xfe008050UL
+#define DP5_DMAC0_DAR3		0xfe008054UL
+#define DP5_DMAC0_TCR3		0xfe008058UL
+#define DP5_DMAC0_CHCR3		0xfe00805cUL
+#define DP5_DMAC0_DMAOR		0xfe008060UL
+
+/*
+ * Screen scrolling. 0 (default): the text scrolls by moving the frame buffer up one text row, and the
+ * whole frame buffer goes to the LCD in ONE transfer after one 0x2C, exactly as the SDK does.
+ * 1: the frame buffer is a ring of rows, shown in order by two DMA transfers (cheap, but assumes the
+ * LCD IC keeps its write pointer across the two; not confirmed on the device).
+ */
+#define DP5_LCD_RING		0
+
+void dp5_lcd_refresh(unsigned int top);
+void dp5_early_console_init(void);
+void dp5_console_rx(const char *buf, unsigned int n);	/* keys.c: type characters into the console tty */
+
+#endif /* __DP5_H */

@@ -28,6 +28,12 @@
   - initramfs の rootfs。BusyBox。
 - rootfs の中身のライセンスは、Buildroot が作る `legal-info` に従う。
   - 中身は BusyBox、musl。
+- DP5（`BOARD=dp5`）の BusyBox は、Buildroot が取得した tarball から、`linux/build.sh` が別に作る。
+  - 取得元と版は Buildroot 2026.08.2 のパッケージ定義 `package/busybox/busybox.mk` による。
+  - 版: 1.38.0。取得元: <https://www.busybox.net/downloads/busybox-1.38.0.tar.bz2>。
+  - sha256: `34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2`。Buildroot の `package/busybox/busybox.hash` の値で、busybox.net の `.sha256` に由来する。
+  - ライセンス: GPL-2.0-only。
+  - 設定は `linux/rootfs-dp5/busybox.fragment`。静的リンクで、musl を使う。
 
 ## ビルドに使うだけのもの
 

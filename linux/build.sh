@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # DP10 用 Linux のビルド(WSL)。取得物・ソース・生成物は $LX に置き、リポジトリには入れない。
 # 最上位の `make kernel`、`make kimg` から呼ぶ(make と同じ変数 O、LX を使う)。
-# usage: bash linux/build.sh [toolchain|kernel|kimg|all]   (既定 all)
+# usage: [BOARD=dp10|dp5] bash linux/build.sh [toolchain|kernel|kimg|all]   (既定 BOARD=dp10、all)
+#   BOARD=dp5: DATAPLUS 5(XD-A4850)。configs/dp5.fragment を使い、kernel で自己展開の zImage も作る。toolchain は dp10 と共用(sh4aeb + musl)。
+#              initramfs は rootfs-dp5/(DP5 用の /init と、rootfs-dp5/busybox.fragment から作る最小の BusyBox)から作る。kimg は dp10 だけ
+#              DP5_INITRAMFS=<cpio> を渡すと、その cpio を内蔵する。DP5_CMDLINE="..." を渡すと、そのコマンドラインをカーネルに内蔵する(診断用)
 #   toolchain: Buildroot で sh4aeb + musl のツールチェーンと BusyBox の rootfs(cpio)を作る(初回は 1 時間前後)
 #   kernel   : Linux を展開し、overlay と patches を当て、tinyconfig + configs/dp10.fragment でビルドして vmlinux.bin を作る
 #   kimg     : vmlinux.bin にローダ用ヘッダを付けて $OUT/dp10.kimg を作る
@@ -19,8 +22,14 @@ BRVER=$BUILDROOT_VERSION
 SHA256_KERNEL=$LINUX_SHA256
 SHA256_BUILDROOT=$BUILDROOT_SHA256
 BR_OUT=$LX/out-br
-KSRC=$LX/dp10/linux
-OUT=${OUT:-$LX/out}
+BOARD=${BOARD:-dp10}
+case $BOARD in
+    dp10) OUT_DEFAULT=$LX/out ;;
+    dp5) OUT_DEFAULT=$LX/out-dp5 ;;
+    *) echo "BOARD は dp10 か dp5: $BOARD" >&2; exit 2 ;;
+esac
+KSRC=$LX/$BOARD/linux
+OUT=${OUT:-$OUT_DEFAULT}
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin   # Windows 側の PATH(空白入り)を持ち込まない
 what=${1:-all}
 
@@ -42,6 +51,35 @@ do_toolchain() {
     make -C "$BR_OUT" -j"$(nproc)"
 }
 
+# DP5 用の最小 BusyBox(rootfs-dp5/busybox.fragment)。Buildroot が取得済みの tarball から、静的リンクで作る
+do_busybox_dp5() {
+    BB_DIR=$LX/busybox-dp5
+    BB_BIN=$BB_DIR/busybox.strip
+    if [ -f "$BB_BIN" ] && [ "$BB_BIN" -nt "$HERE/rootfs-dp5/busybox.fragment" ]; then return; fi
+    rm -rf "$BB_DIR"
+    mkdir -p "$BB_DIR"
+    local tb
+    tb=$(ls "$LX/buildroot-$BRVER"/dl/busybox/busybox-*.tar.bz2 "$(readlink -f "$BR_OUT")/../buildroot-$BRVER"/dl/busybox/busybox-*.tar.bz2 2>/dev/null | head -1 || true)
+    [ -n "$tb" ] || { echo "BusyBox の tarball が無い(先に bash linux/build.sh toolchain)" >&2; exit 1; }
+    tar -C "$BB_DIR" -xf "$tb"
+    local src cc
+    src=$(ls -d "$BB_DIR"/busybox-*/)
+    cc="$BR_OUT/host/bin/sh4aeb-buildroot-linux-musl-"
+    (
+        cd "$src"
+        make ARCH=sh CROSS_COMPILE="$cc" allnoconfig > /dev/null
+        # 断片の記号を一度消してから足す(allnoconfig の行と重ねない)
+        grep -E '^CONFIG_' "$HERE/rootfs-dp5/busybox.fragment" | sed -e 's/=.*//' | while read -r k; do
+            sed -i -e "/^# $k is not set/d" -e "/^$k=/d" .config
+        done
+        cat "$HERE/rootfs-dp5/busybox.fragment" >> .config
+        make ARCH=sh CROSS_COMPILE="$cc" oldconfig < /dev/null > /dev/null
+        make ARCH=sh CROSS_COMPILE="$cc" -j"$(nproc)" > "$BB_DIR/build.log" 2>&1
+        "${cc}strip" -s -o "$BB_BIN" busybox
+    )
+    ls -l "$BB_BIN"
+}
+
 prep_kernel() {
     fetch "$LINUX_URL" "linux-$KVER.tar.xz" "$SHA256_KERNEL"
     rm -rf "$KSRC"
@@ -55,23 +93,49 @@ prep_kernel() {
 
 do_kernel() {
     [ -x "$BR_OUT/host/bin/sh4aeb-buildroot-linux-musl-gcc" ] || { echo "toolchain が無い: $BR_OUT(先に bash linux/build.sh toolchain。または LX に作成済みの場所を指定)" >&2; exit 1; }
-    [ -d "$KSRC/arch/sh/boards/mach-dp10" ] || prep_kernel
+    [ -d "$KSRC/arch/sh/boards/mach-$BOARD" ] || prep_kernel
     cd "$KSRC"
     # overlay だけは、展開済みのソースへも毎回同期する(開発中の再ビルド)
     cp -a "$HERE/overlay/." "$KSRC/"
     export ARCH=sh CROSS_COMPILE="$BR_OUT/host/bin/sh4aeb-buildroot-linux-musl-"
     mkdir -p "$OUT"
-    cp "$BR_OUT/images/rootfs.cpio" "$OUT/rootfs.cpio"
+    # initramfs の中身。dp10 は Buildroot の rootfs(cpio)。dp5 は rootfs-dp5/ から作るファイル一覧(DP5_INITRAMFS で cpio を渡してもよい)
+    INITRAMFS_SRC=$OUT/rootfs.cpio
+    if [ "$BOARD" = dp5 ]; then
+        if [ -n "${DP5_INITRAMFS:-}" ]; then
+            cp "$DP5_INITRAMFS" "$OUT/rootfs.cpio"
+        else
+            INITRAMFS_SRC=$OUT/dp5-initramfs.list
+            if [ -z "${DP5_BUSYBOX:-}" ]; then
+                do_busybox_dp5
+                DP5_BUSYBOX=$BB_BIN
+            fi
+            sed -e "s|@BUSYBOX@|$DP5_BUSYBOX|" -e "s|@INIT@|$HERE/rootfs-dp5/init|" "$HERE/rootfs-dp5/initramfs.list.in" > "$INITRAMFS_SRC"
+        fi
+    else
+        cp "$BR_OUT/images/rootfs.cpio" "$OUT/rootfs.cpio"
+    fi
     make O="$OUT/kbuild" tinyconfig
-    "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$OUT/kbuild" "$OUT/kbuild/.config" "$HERE/configs/dp10.fragment" > /dev/null
-    echo "CONFIG_INITRAMFS_SOURCE=\"$OUT/rootfs.cpio\"" >> "$OUT/kbuild/.config"
+    "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$OUT/kbuild" "$OUT/kbuild/.config" "$HERE/configs/$BOARD.fragment" > /dev/null
+    echo "CONFIG_INITRAMFS_SOURCE=\"$INITRAMFS_SRC\"" >> "$OUT/kbuild/.config"
+    # DP5: ローダはコマンドラインを渡さない。DP5_CMDLINE="dp5keys.init=1" のように渡すと、カーネルに内蔵する(CMDLINE_EXTEND)。DP10 には影響しない
+    if [ "$BOARD" = dp5 ] && [ -n "${DP5_CMDLINE:-}" ]; then
+        sed -i -e '/^CONFIG_CMDLINE_FROM_BOOTLOADER=/d' "$OUT/kbuild/.config"
+        printf 'CONFIG_CMDLINE_EXTEND=y\nCONFIG_CMDLINE="%s"\n' "$DP5_CMDLINE" >> "$OUT/kbuild/.config"
+    fi
     make O="$OUT/kbuild" olddefconfig
     make O="$OUT/kbuild" -j"$(nproc)" vmlinux
     "${CROSS_COMPILE}objcopy" -O binary -R .note -R .comment -S "$OUT/kbuild/vmlinux" "$OUT/vmlinux.bin"
     ls -l "$OUT/vmlinux.bin"
+    if [ "$BOARD" = dp5 ]; then
+        make O="$OUT/kbuild" -j"$(nproc)" zImage
+        cp "$OUT/kbuild/arch/sh/boot/zImage" "$OUT/zImage"
+        ls -l "$OUT/zImage"
+    fi
 }
 
 do_kimg() {
+    [ "$BOARD" = dp10 ] || { echo "kimg は BOARD=dp10 だけ(DP5 のローダはカーネルを zImage のまま読む)" >&2; exit 2; }
     # vmlinux.bin(objcopy -O binary)は最初の節 .empty_zero_page(= _text)から始まる。ゼロページはその先頭の 4 KiB。エントリは _stext
     local nm=${BR_OUT}/host/bin/sh4aeb-buildroot-linux-musl-nm
     local text entry text_phys
@@ -86,5 +150,5 @@ case $what in
     kernel) do_kernel ;;
     kimg) do_kimg ;;
     all) do_toolchain; do_kernel; do_kimg ;;
-    *) echo "usage: $0 [toolchain|kernel|kimg|all]"; exit 2 ;;
+    *) echo "usage: [BOARD=dp10|dp5] $0 [toolchain|kernel|kimg|all]"; exit 2 ;;
 esac
