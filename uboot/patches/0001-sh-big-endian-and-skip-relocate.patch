@@ -1,0 +1,49 @@
+diff --git a/arch/Kconfig b/arch/Kconfig
+index 8d63afeb..9fde1329 100644
+--- a/arch/Kconfig
++++ b/arch/Kconfig
+@@ -294,2 +294,3 @@ config SH
+ 	select SUPPORT_LITTLE_ENDIAN
++	select SUPPORT_BIG_ENDIAN
+ 	select HAVE_PRIVATE_LIBGCC
+diff --git a/arch/sh/cpu/sh4/config.mk b/arch/sh/cpu/sh4/config.mk
+index 23fec664..780c7e55 100644
+--- a/arch/sh/cpu/sh4/config.mk
++++ b/arch/sh/cpu/sh4/config.mk
+@@ -8,2 +8,2 @@
+ #
+-PLATFORM_CPPFLAGS += $(call cc-option,-m4-nofpu,-m4)
++PLATFORM_CPPFLAGS += $(call cc-option,-m4a-nofpu,-m4)
+diff --git a/arch/sh/cpu/sh4/cpu.c b/arch/sh/cpu/sh4/cpu.c
+index 47a8549b..8730139f 100644
+--- a/arch/sh/cpu/sh4/cpu.c
++++ b/arch/sh/cpu/sh4/cpu.c
+@@ -16,4 +16,6 @@ void reset_cpu(void)
+ {
++#ifndef CONFIG_TARGET_DP10	/* DP10: no reset; the result of the address error is unknown there */
+ 	/* Address error with SR.BL=1 first. */
+ 	trigger_address_error();
++#endif
+ 
+diff --git a/arch/sh/lib/start.S b/arch/sh/lib/start.S
+index f0e1c805..7f191e97 100644
+--- a/arch/sh/lib/start.S
++++ b/arch/sh/lib/start.S
+@@ -29,2 +29,3 @@ _start:
+ 	mov.l	@r0, r0
++#ifndef CONFIG_SYS_BIG_ENDIAN
+ 	swap.b	r0, r0
+@@ -32,2 +33,3 @@ _start:
+ 	swap.b	r0, r0
++#endif
+ 	add	#4, r0
+diff --git a/common/board_f.c b/common/board_f.c
+index 2f26b464..af37d63b 100644
+--- a/common/board_f.c
++++ b/common/board_f.c
+@@ -806,3 +806,4 @@ static int jump_to_copy(void)
+ {
+-	if (gd->flags & GD_FLG_SKIP_RELOC)
++	/* SH: relocate_code() (arch/sh/lib/board.c) also switches to the new stack and calls board_init_r(); it copies nothing when reloc_off is 0 */
++	if ((gd->flags & GD_FLG_SKIP_RELOC) && !IS_ENABLED(CONFIG_SH))
+ 		return 0;

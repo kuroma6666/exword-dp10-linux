@@ -159,6 +159,7 @@ SoC の型番を断定するものではない。
   - 照合つきローダは 9 節にある。
 - [docs/linux/linux-hw-notes.md](docs/linux/linux-hw-notes.md): 割込み・タイマ・キー・画面のハードウェア
 - [docs/linux/dp10-keymap.md](docs/linux/dp10-keymap.md): キーボードドライバとキーマップ
+- [docs/linux/dp10-uboot.md](docs/linux/dp10-uboot.md): `dp10ldh` の後ろで U-Boot を動かし、`bootm` で Linux を起動する構成。エミュと QEMU で確かめた。実機では未確認
 
 ### docs/linux/design: 設計図（PlantUML と SVG）
 

@@ -1,0 +1,746 @@
+diff --git a/arch/sh/Kconfig b/arch/sh/Kconfig
+index 7e6cb701..bd721b76 100644
+--- a/arch/sh/Kconfig
++++ b/arch/sh/Kconfig
+@@ -16,6 +16,11 @@ config TARGET_R2DPLUS
+ 	bool "Renesas R2D-PLUS"
+ 	select CPU_SH7751
+ 
++config TARGET_DP10
++	bool "CASIO EX-word DP10 (started by dp10ldh)"
++	select CPU_SH7751
++	select SKIP_RELOCATE
++
+ endchoice
+ 
+ config SYS_ARCH
+@@ -27,5 +32,6 @@ config SYS_CPU
+ source "arch/sh/lib/Kconfig"
+ 
+ source "board/renesas/r2dplus/Kconfig"
++source "board/casio/dp10/Kconfig"
+ 
+ endmenu
+diff --git a/arch/sh/dts/Makefile b/arch/sh/dts/Makefile
+index e9153e42..42160168 100644
+--- a/arch/sh/dts/Makefile
++++ b/arch/sh/dts/Makefile
+@@ -1,4 +1,5 @@
+-dtb-y += sh7751-r2dplus.dtb
++dtb-$(CONFIG_TARGET_R2DPLUS) += sh7751-r2dplus.dtb
++dtb-$(CONFIG_TARGET_DP10) += dp10.dtb
+ 
+ include $(srctree)/scripts/Makefile.dts
+ 
+diff --git a/arch/sh/dts/dp10.dts b/arch/sh/dts/dp10.dts
+new file mode 100644
+index 00000000..2e11559b
+--- /dev/null
++++ b/arch/sh/dts/dp10.dts
+@@ -0,0 +1,24 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * CASIO EX-word DP10: no devices in the tree (the console, keys and timer are board code).
++ */
++
++/dts-v1/;
++/ {
++	model = "DP10";
++	compatible = "casio,dp10", "renesas,sh7305";
++
++	#address-cells = <1>;
++	#size-cells = <1>;
++
++	aliases {
++		serial0 = &console;
++	};
++
++	/* LCD text console + key scanner (board/casio/dp10/dp10.c) */
++	console: serial@0 {
++		compatible = "casio,dp10-console";
++		status = "okay";
++		bootph-all;
++	};
++};
+diff --git a/arch/sh/include/asm/config.h b/arch/sh/include/asm/config.h
+index 03c196fe..016a98c0 100644
+--- a/arch/sh/include/asm/config.h
++++ b/arch/sh/include/asm/config.h
+@@ -9,7 +9,12 @@
+ #include <asm/processor.h>
+ 
+ /* Timer */
++#ifdef CONFIG_TARGET_DP10
++/* A44D channel 5 (32 bit down counter, 32768 Hz assumed). timer_read_counter() is in arch/sh/lib/time.c */
++#define CFG_SYS_TIMER_RATE		32768
++#else
+ #define CFG_SYS_TIMER_COUNTER	(TMU_BASE + 0xc)	/* TCNT0 */
+ #define CFG_SYS_TIMER_RATE		(get_board_sys_clk() / 4)
++#endif
+ 
+ #endif
+diff --git a/arch/sh/lib/board.c b/arch/sh/lib/board.c
+index 2daf54e7..a768b609 100644
+--- a/arch/sh/lib/board.c
++++ b/arch/sh/lib/board.c
+@@ -11,8 +11,13 @@ DECLARE_GLOBAL_DATA_PTR;
+ 
+ int dram_init(void)
+ {
++#ifdef CONFIG_TARGET_DP10
++	/* no RAM probing (it writes); the top of this range is where gd, the stack and malloc are placed */
++	gd->ram_size = CFG_DP10_RAM_SIZE;
++#else
+ 	gd->ram_size = get_ram_size((long *)CFG_SYS_SDRAM_BASE,
+ 				    CFG_SYS_SDRAM_SIZE);
++#endif
+ 
+ 	return 0;
+ }
+diff --git a/arch/sh/lib/time.c b/arch/sh/lib/time.c
+index 5feb1983..ea332047 100644
+--- a/arch/sh/lib/time.c
++++ b/arch/sh/lib/time.c
+@@ -23,6 +23,63 @@
+ #define TCR_TPSC	0x07
+ #define TSTR_STR0	BIT(0)
+ 
++#ifdef CONFIG_TARGET_DP10
++/*
++ * DP10: A44D channel 5 free-runs as a down counter from 0xffffffff (the same use as the BIOS and the Linux
++ * clocksource, linux/overlay/arch/sh/boards/mach-dp10/timer.c). Registers: +0 CTRL (8 bit, bit0 start, bit1
++ * follows it), +4 TCOR, +8 TCNT, +0xc INT. Every wait is bounded.
++ */
++#define DP10_TMR5		0xA44D00D0UL
++#define TMR_CTRL		(DP10_TMR5 + 0x0)
++#define TMR_TCOR		(DP10_TMR5 + 0x4)
++#define TMR_TCNT		(DP10_TMR5 + 0x8)
++#define TMR_INT			(DP10_TMR5 + 0xc)
++
++static void tmr_wait8(unsigned long a, u8 mask, u8 want)
++{
++	int i;
++
++	for (i = 0; i < 10000; i++)
++		if ((readb(a) & mask) == want)
++			return;
++}
++
++static void tmr_write_rb(unsigned long a, u32 v)
++{
++	int i;
++
++	for (i = 0; i < 300; i++) {
++		writel(v, a);
++		if (readl(a) == v)
++			return;
++	}
++}
++
++int timer_init(void)
++{
++	writeb(0, TMR_CTRL);
++	tmr_wait8(TMR_CTRL, 0x02, 0x00);
++	writeb(0, TMR_INT);
++	tmr_wait8(TMR_INT, 0x03, 0x00);
++	tmr_write_rb(TMR_TCOR, 0xffffffff);
++	tmr_write_rb(TMR_TCNT, 0xffffffff);
++	writeb(0, TMR_INT);
++	writeb(1, TMR_CTRL);
++	tmr_wait8(TMR_CTRL, 0x02, 0x02);
++	return 0;
++}
++
++unsigned long timer_read_counter(void)
++{
++	u32 a, b;
++
++	do {	/* asynchronous clock domain: read twice until two reads agree */
++		a = readl(TMR_TCNT);
++		b = readl(TMR_TCNT);
++	} while (a != b);
++	return ~a;
++}
++#else
+ int timer_init(void)
+ {
+ 	writew(readw(TMU_BASE + TCR0) & ~TCR_TPSC, TMU_BASE + TCR0);
+@@ -31,3 +88,4 @@ int timer_init(void)
+ 
+ 	return 0;
+ }
++#endif
+diff --git a/board/casio/dp10/Kconfig b/board/casio/dp10/Kconfig
+new file mode 100644
+index 00000000..66ee23b8
+--- /dev/null
++++ b/board/casio/dp10/Kconfig
+@@ -0,0 +1,12 @@
++if TARGET_DP10
++
++config SYS_BOARD
++	default "dp10"
++
++config SYS_VENDOR
++	default "casio"
++
++config SYS_CONFIG_NAME
++	default "dp10"
++
++endif
+diff --git a/board/casio/dp10/MAINTAINERS b/board/casio/dp10/MAINTAINERS
+new file mode 100644
+index 00000000..faad7a93
+--- /dev/null
++++ b/board/casio/dp10/MAINTAINERS
+@@ -0,0 +1,6 @@
++DP10 BOARD
++S:	Maintained
++F:	arch/sh/dts/dp10.dts
++F:	board/casio/dp10/
++F:	configs/dp10_defconfig
++F:	include/configs/dp10.h
+diff --git a/board/casio/dp10/Makefile b/board/casio/dp10/Makefile
+new file mode 100644
+index 00000000..012cb225
+--- /dev/null
++++ b/board/casio/dp10/Makefile
+@@ -0,0 +1,4 @@
++# SPDX-License-Identifier: GPL-2.0+
++
++obj-y	:= dp10.o
++extra-y	+= lowlevel_init.o
+diff --git a/board/casio/dp10/dp10.c b/board/casio/dp10/dp10.c
+new file mode 100644
+index 00000000..775eec6d
+--- /dev/null
++++ b/board/casio/dp10/dp10.c
+@@ -0,0 +1,450 @@
++// SPDX-License-Identifier: GPL-2.0+
++/*
++ * CASIO EX-word DP10 (XD-Y6500, CY761/CY762) board code.
++ *
++ * U-Boot is started by dp10ldh (loader/) after the OS has stopped. It owns three devices:
++ *   - the LCD (LCDC FE940000 with the frame buffer at 0x0CA00000): a text console (stdout/stderr),
++ *   - the key scanner (A44B0000): polled, a few keys (stdin),
++ *   - the A44D timer channel 5 (arch/sh/lib/time.c).
++ * Everything else (clocks, BSC, SDRAM, PFC, RTC, eMMC, SD) is left as the BIOS set it.
++ *
++ * The LCD and key sequences are the same as the Linux board code (linux/overlay/arch/sh/boards/mach-dp10:
++ * lcd.c, keys.c); the panel/LCDC initialisation is the BIOS's. Every wait is bounded.
++ */
++#include <config.h>
++#include <command.h>
++#include <env.h>
++#include <hang.h>
++#include <init.h>
++#include <dm.h>
++#include <serial.h>
++#include <errno.h>
++#include <vsprintf.h>
++#include <version_string.h>
++#include <asm/global_data.h>
++#include <asm/io.h>
++#include <linux/delay.h>
++#include <linux/string.h>
++#include "font5x7.h"	/* generated by uboot/build.sh from loader/stage1/font5x7.c */
++
++DECLARE_GLOBAL_DATA_PTR;
++
++/* ---- what dp10ldh leaves in R1 (docs/linux/linux-boot-protocol.md, include/dp10/boot.h) ---- */
++#define BI_P2		0xAD87F000UL
++#define BI_MAGIC	0x44503130U	/* 'DP10' */
++#define BF_GATED	0x2U
++#define BI_REG(o)	(*(volatile u32 *)(BI_P2 + (o)))
++#define BI_FLAGS	0x0C
++#define BI_CMDLINE	0x54
++#define BI_GATE_ID	0x74
++
++/* ---- LCD ---- */
++#define VRAM		((volatile u16 *)0xACA00000UL)	/* P2 alias of the frame buffer, RGB565 big-endian */
++#define LCD_W		528
++#define LCD_H		320
++#define CELL_W		12
++#define CELL_H		15
++#define COLS		43
++#define ROWS		21
++/* the console is used before board_f's clear_bss: its state must live in .data */
++#define KEEP		__attribute__((section(".data")))
++#define FG		0xffff
++#define BG		0x0000
++
++#define LCDC(o)		(*(volatile u32 *)(0xFE940000UL + (o)))
++#define LDDFR		0x424
++#define LDSM1R		0x428
++#define LDSM2R		0x42c
++#define LDSA1R		0x430
++#define LDSA2R		0x434
++#define LDMLSR		0x438
++#define LDINTR		0x468
++#define LDSR		0x46c
++#define LDCNT2R		0x474
++#define LDRCR		0x47c
++#define LDDWD0R		0x800
++#define LDDWAR		0x900
++#define SIDE_B		0x1000
++#define PCMD(i)		(0x10000000u | (u32)(i))
++#define PDAT(v)		(0x11000000u | (u32)(v))
++#define WAIT_MAX	500000u
++#define FLUSH_WAIT_MAX	20000u
++
++static u32 flush_wait_sr KEEP = 0;
++static u32 flush_wait_intr KEEP = 0;
++static int lcd_ok KEEP = 0;
++static int lcd_dirty KEEP = 0;
++static unsigned int cur_x KEEP = 0;
++static unsigned cur_y KEEP = 0;
++
++static void wait_clear(u32 off, u32 mask, u32 *max)
++{
++	u32 n = *max;
++
++	while ((LCDC(off) & mask) && n)
++		n--;
++	if (!n)
++		*max = 32;
++}
++
++static void panel_word(u32 w)
++{
++	LCDC(LDDWD0R) = w;
++	LCDC(LDDWD0R + 4) = 0;
++	wait_clear(LDSR, 2, &flush_wait_sr);
++	wait_clear(LDINTR, 1, &flush_wait_intr);
++	LCDC(LDDWAR) = LCDC(LDDWAR) | 1;
++}
++
++static void lcd_refresh(void)
++{
++	u32 n, v, side;
++
++	if (!lcd_ok)
++		return;
++	flush_wait_sr = FLUSH_WAIT_MAX;
++	flush_wait_intr = FLUSH_WAIT_MAX;
++	panel_word(PCMD(0x54));
++	panel_word(PDAT(0x0000)); panel_word(PDAT(0x0000)); panel_word(PDAT(0x0004)); panel_word(PDAT(0x001e));
++	panel_word(PCMD(0x56));
++	panel_word(PDAT(0x0000)); panel_word(PDAT(0x0050)); panel_word(PDAT(0x0002)); panel_word(PDAT(0x00ce));
++	panel_word(PCMD(0x58));
++
++	LCDC(LDDFR) = 3;
++	LCDC(LDDFR + SIDE_B) = 3;
++	LCDC(LDRCR) = 0;
++	v = (LCDC(LDSM1R) & ~1u) | 1;
++	LCDC(LDSM1R) = v;
++	LCDC(LDSM1R + SIDE_B) = v;
++	for (side = 0; side <= SIDE_B; side += SIDE_B) {
++		LCDC(LDSA1R + side) = 0x0CA00000u;
++		LCDC(LDSA2R + side) = 0;
++		LCDC(LDMLSR + side) = LCD_W * 2;
++	}
++	v = LCDC(LDSM1R) & 0xfeffu;
++	LCDC(LDSM1R) = v;
++	LCDC(LDSM1R + SIDE_B) = v;
++	LCDC(LDCNT2R) = LCDC(LDCNT2R) & ~8u;
++	LCDC(LDINTR) = LCDC(LDINTR) | 0x400;
++
++	n = WAIT_MAX;
++	while ((LCDC(LDSM2R) & 1) && n)
++		n--;
++	LCDC(LDSM2R) = 1;
++	n = WAIT_MAX;
++	while (!(LCDC(LDINTR) & 4) && n)
++		n--;
++	LCDC(LDINTR) = 0x400;
++	LCDC(LDINTR) = 0;
++	lcd_dirty = 0;
++}
++
++static void clear_rows(unsigned int y0, unsigned int y1)
++{
++	volatile u16 *p = VRAM + y0 * LCD_W;
++	unsigned int i, n = (y1 - y0) * LCD_W;
++
++	for (i = 0; i < n; i++)
++		p[i] = BG;
++}
++
++static void draw_char(unsigned int col, unsigned int row, char ch)
++{
++	int idx = (int)ch - 0x20;
++	unsigned int c, r, x0 = 4 + col * CELL_W, y0 = 4 + row * CELL_H;
++
++	if (idx < 0 || idx > 94)
++		idx = '?' - 0x20;
++	for (c = 0; c < 5; c++) {
++		u8 bits = font5x7[idx][c];
++
++		for (r = 0; r < 7; r++) {
++			u16 col16 = (bits & (1u << r)) ? FG : BG;
++			volatile u16 *p = VRAM + (y0 + r * 2) * LCD_W + x0 + c * 2;
++
++			p[0] = col16;
++			p[1] = col16;
++			p[LCD_W] = col16;
++			p[LCD_W + 1] = col16;
++		}
++	}
++}
++
++static void clear_cell_row(unsigned int row)
++{
++	unsigned int y0 = 4 + row * CELL_H;
++
++	clear_rows(y0, y0 + CELL_H < LCD_H ? y0 + CELL_H : LCD_H);
++}
++
++static void newline(void)
++{
++	cur_x = 0;
++	cur_y = (cur_y + 1) % ROWS;
++	clear_cell_row(cur_y);	/* ring: no scrolling; the row to be written is cleared in advance */
++}
++
++static int esc_state KEEP = 0;	/* 0 text, 1 after ESC, 2 inside "ESC [" */
++static int esc_arg KEEP = 0;
++
++static void lcd_putc_raw(char c)
++{
++	if (esc_state == 1) {
++		esc_state = (c == '[') ? 2 : 0;
++		esc_arg = 0;
++		return;
++	}
++	if (esc_state == 2) {
++		if (c >= '0' && c <= '9') {
++			esc_arg = esc_arg * 10 + (c - '0');
++		} else if (c >= 0x40 && c <= 0x7e) {	/* final byte */
++			if (c == 'K') {			/* erase in line: the whole row is cleared, the cursor stays */
++				clear_cell_row(cur_y);
++				lcd_dirty = 1;
++			}
++			esc_state = 0;
++		}
++		return;
++	}
++	if (c == 0x1b) {
++		esc_state = 1;
++		return;
++	}
++	if (c == '\n') {
++		newline();
++	} else if (c == '\r') {
++		cur_x = 0;
++	} else if (c == '\b') {
++		if (cur_x)
++			cur_x--;
++	} else {
++		if (cur_x >= COLS)
++			newline();
++		draw_char(cur_x++, cur_y, c);
++	}
++	lcd_dirty = 1;
++}
++
++/* ---- key scanner: polled ---- */
++#define KY_BASE		0xA44B0000UL
++#define KY_REG(o)	(*(volatile u16 *)(KY_BASE + (o)))
++#define KY_FLAG		0x14
++#define KY_WORDS	6
++/* id = word * 16 + bit; bit = column + 8 * (row & 1); word = row / 2 */
++#define KID(col, row)	((((row) >> 1) * 16) + (((row) & 1) * 8) + (col))
++#define K_SHIFT		KID(4, 3)
++#define K_SYMBOL	KID(3, 8)
++
++static const char key_base[96] = {
++	[KID(1, 3)] = 'q', [KID(2, 3)] = 'w', [KID(3, 3)] = 'a', [KID(5, 3)] = 'z',
++	[KID(1, 4)] = 'e', [KID(2, 4)] = 's', [KID(3, 4)] = 'd', [KID(4, 4)] = 'x',
++	[KID(1, 5)] = 'r', [KID(2, 5)] = 't', [KID(3, 5)] = 'f', [KID(4, 5)] = 'c', [KID(5, 5)] = 'v',
++	[KID(6, 5)] = 0x1b /* back */, [KID(7, 5)] = 'b',
++	[KID(1, 6)] = 'u', [KID(2, 6)] = 'i', [KID(3, 6)] = 'j', [KID(4, 6)] = 'n', [KID(5, 6)] = 'h',
++	[KID(6, 6)] = '\r' /* enter */,
++	[KID(1, 7)] = 'o', [KID(2, 7)] = 'k', [KID(3, 7)] = 'm', [KID(4, 7)] = 'y', [KID(5, 7)] = 'g',
++	[KID(1, 8)] = 'p', [KID(2, 8)] = 'l', [KID(4, 8)] = '\b',
++	[KID(5, 8)] = ' ', [KID(6, 8)] = ' ',
++};
++
++/* while "symbol" is held (docs/linux/dp10-keymap.md 3) */
++static char symbol_layer(char c)
++{
++	static const char from[] = "qwertyuiopasdfgyhjkzxcb";
++	static const char to[]   = "1234567890-=[];'\\`,./ ";
++	int i;
++
++	for (i = 0; from[i]; i++)
++		if (from[i] == c)
++			return to[i];
++	return c;
++}
++
++static u16 key_prev[KY_WORDS] KEEP = {0};
++static char key_fifo[16] KEEP = {0};
++static unsigned int key_rd KEEP = 0;
++static unsigned key_wr KEEP = 0;
++
++static void key_hw_init(void)
++{
++	KY_REG(0x0c) = 0x0000;
++	udelay(100);
++	KY_REG(0x0c) = 0x8000;
++	KY_REG(0x14) = 0x00ff;
++	KY_REG(0x14) = 0x7e00;
++	KY_REG(0x0e) = 0x8052;
++	KY_REG(0x18) = 0x07c8;
++	KY_REG(0x16) = 0x0000;
++	KY_REG(0x1a) = 0x0fff;
++	KY_REG(0x1c) = 0x00ff;
++	KY_REG(0x10) = 0x0200;
++}
++
++extern unsigned long timer_read_counter(void);	/* arch/sh/lib/time.c: A44D ch5, 32768 Hz */
++#define KEY_POLL_TICKS	655	/* about 20 ms, the same as the Linux poll mode */
++static unsigned long key_last KEEP = 0;
++static int key_polled KEEP = 0;
++
++static void key_poll(void)
++{
++	u16 now[KY_WORDS], f14, diff;
++	unsigned int k, b;
++	int shift, sym;
++	unsigned long t = timer_read_counter();
++
++	if (key_polled && t - key_last < KEY_POLL_TICKS)
++		return;
++	key_polled = 1;
++	key_last = t;
++
++	f14 = KY_REG(KY_FLAG);
++	KY_REG(KY_FLAG) = f14 & 0xff;		/* BIOS order: ack the flag (W1C), read, restore the enables */
++	for (k = 0; k < KY_WORDS; k++)
++		now[k] = KY_REG(2 * k);
++	KY_REG(KY_FLAG) = 0x7e00;
++
++	shift = !!(now[K_SHIFT >> 4] & (1u << (K_SHIFT & 15)));
++	sym = !!(now[K_SYMBOL >> 4] & (1u << (K_SYMBOL & 15)));
++	for (k = 0; k < KY_WORDS; k++) {
++		diff = (now[k] ^ key_prev[k]) & now[k];		/* presses only */
++		for (b = 0; diff; b++, diff >>= 1) {
++			char c = key_base[k * 16 + b];
++
++			if (!(diff & 1) || !c)
++				continue;
++			if (sym)
++				c = symbol_layer(c);
++			else if (shift && c >= 'a' && c <= 'z')
++				c -= 0x20;
++			if (((key_wr + 1) & 15) != key_rd) {
++				key_fifo[key_wr] = c;
++				key_wr = (key_wr + 1) & 15;
++			}
++		}
++		key_prev[k] = now[k];
++	}
++}
++
++static int key_pending(void)
++{
++	if (key_rd == key_wr)
++		key_poll();
++	return key_rd != key_wr;
++}
++
++static int key_get(void)
++{
++	char c = key_fifo[key_rd];
++
++	key_rd = (key_rd + 1) & 15;
++	return c;
++}
++
++static int bootinfo_ok(void)
++{
++	return BI_REG(0) == BI_MAGIC;
++}
++
++static void lcd_puts_raw(const char *s)
++{
++	while (*s)
++		lcd_putc_raw(*s++);
++	lcd_refresh();
++}
++
++/*
++ * The console is a driver-model "serial" device: output goes to the LCD, input comes from the key scanner.
++ * It is the first console, so even the messages printed before the environment exists reach the screen.
++ */
++static int dp10_con_probe(struct udevice *dev)
++{
++	u32 fl = bootinfo_ok() ? BI_REG(BI_FLAGS) : 0;
++	char buf[64];
++
++	if (lcd_ok)	/* U-Boot probes the console again after board_f (driver model is rebuilt); keep the screen */
++		return 0;
++	/* the BIOS has initialised the LCDC; the frame buffer is ours from here */
++	clear_rows(0, LCD_H);
++	lcd_ok = 1;
++	if (!bootinfo_ok()) {
++		lcd_puts_raw("no dp10ldh bootinfo in R1: stop\n");
++		hang();
++	}
++	if (!(fl & BF_GATED)) {
++		lcd_puts_raw("not gated by dp10ldh: stop\n");
++		hang();
++	}
++	snprintf(buf, sizeof(buf), "bootinfo: flags=%x gate id=%u\n", fl, BI_REG(BI_GATE_ID));
++	lcd_puts_raw(buf);
++	key_hw_init();
++	return 0;
++}
++
++static int dp10_con_putc(struct udevice *dev, const char ch)
++{
++	lcd_putc_raw(ch);
++	if (ch == '\n')
++		lcd_refresh();
++	return 0;
++}
++
++static int dp10_con_pending(struct udevice *dev, bool input)
++{
++	if (lcd_dirty)
++		lcd_refresh();
++	if (!input)
++		return 0;
++	return key_pending();
++}
++
++static int dp10_con_getc(struct udevice *dev)
++{
++	if (!key_pending())
++		return -EAGAIN;
++	return key_get();
++}
++
++static int dp10_con_setbrg(struct udevice *dev, int baudrate)
++{
++	return 0;
++}
++
++static const struct dm_serial_ops dp10_con_ops = {
++	.putc = dp10_con_putc,
++	.pending = dp10_con_pending,
++	.getc = dp10_con_getc,
++	.setbrg = dp10_con_setbrg,
++};
++
++static const struct udevice_id dp10_con_ids[] = {
++	{ .compatible = "casio,dp10-console" },
++	{ }
++};
++
++U_BOOT_DRIVER(dp10_console) = {
++	.name = "dp10_console",
++	.id = UCLASS_SERIAL,
++	.of_match = dp10_con_ids,
++	.probe = dp10_con_probe,
++	.ops = &dp10_con_ops,
++};
++
++/* ---- board hooks ---- */
++int checkboard(void)
++{
++	puts("BOARD: CASIO EX-word DP10\n");
++	return 0;
++}
++
++/* kernel command line = the one in the kimg header (passed by dp10ldh) + the gate id */
++int board_late_init(void)
++{
++	const char *base = bootinfo_ok() ? (const char *)BI_REG(BI_CMDLINE) : "";
++	char buf[320];
++
++	if (!base || (unsigned long)base < 0x80000000UL)
++		base = "";
++	snprintf(buf, sizeof(buf), "%s dp10gate=%u", base, BI_REG(BI_GATE_ID));
++	env_set("bootargs", buf);
++	return 0;
++}
+diff --git a/board/casio/dp10/lowlevel_init.S b/board/casio/dp10/lowlevel_init.S
+new file mode 100644
+index 00000000..1bd8a853
+--- /dev/null
++++ b/board/casio/dp10/lowlevel_init.S
+@@ -0,0 +1,14 @@
++/* SPDX-License-Identifier: GPL-2.0+ */
++/*
++ * DP10 (CASIO EX-word XD-Y6500): nothing to initialise.
++ *
++ * U-Boot runs after dp10ldh, when the BIOS has already set up the BSC, SDRAM, clocks, pin functions
++ * and the LCDC. Writing any of them again could stop the RAM or the clocks, so this function does
++ * not touch a single register (r2dplus writes CCR, MMUCR, BCR1-4, WCR1-3, MCR, RTCNT... here).
++ */
++	.text
++	.align	2
++	.global	lowlevel_init
++lowlevel_init:
++	rts
++	nop
+diff --git a/configs/dp10_defconfig b/configs/dp10_defconfig
+new file mode 100644
+index 00000000..db38fe0c
+--- /dev/null
++++ b/configs/dp10_defconfig
+@@ -0,0 +1,29 @@
++CONFIG_SH=y
++CONFIG_SYS_BIG_ENDIAN=y
++CONFIG_TEXT_BASE=0x8C400000
++CONFIG_SYS_MALLOC_LEN=0x20000
++CONFIG_SYS_MALLOC_F_LEN=0x400
++CONFIG_ENV_SIZE=0x1000
++CONFIG_DEFAULT_DEVICE_TREE="dp10"
++CONFIG_SYS_MONITOR_LEN=262144
++CONFIG_SYS_LOAD_ADDR=0x8c480000
++CONFIG_TARGET_DP10=y
++CONFIG_SKIP_RELOCATE=y
++CONFIG_BOOTDELAY=2
++CONFIG_BOOTCOMMAND="bootm 0x8c480000"
++CONFIG_SYS_CBSIZE=256
++CONFIG_SYS_PBSIZE=288
++CONFIG_DISPLAY_BOARDINFO=y
++# CONFIG_CMD_RESET is not set
++# CONFIG_CMD_NET is not set
++# CONFIG_NET is not set
++# CONFIG_PCI is not set
++# CONFIG_MMC is not set
++CONFIG_OF_CONTROL=y
++CONFIG_ENV_IS_NOWHERE=y
++CONFIG_USE_PRIVATE_LIBGCC=y
++CONFIG_DM_SERIAL=y
++CONFIG_PANIC_HANG=y
++CONFIG_BOARD_LATE_INIT=y
++CONFIG_USE_BOOTCOMMAND=y
++# CONFIG_CMDLINE_EDITING is not set
+diff --git a/include/configs/dp10.h b/include/configs/dp10.h
+new file mode 100644
+index 00000000..90dd15fe
+--- /dev/null
++++ b/include/configs/dp10.h
+@@ -0,0 +1,17 @@
++#ifndef __CONFIG_H
++#define __CONFIG_H
++
++#define __BIG_ENDIAN__	1
++
++/*
++ * RAM: 0x8C000000-0x8FFFFFFF (64 MiB assumed; docs/linux/linux-boot-protocol.md). The top of the range handed
++ * to U-Boot (CFG_DP10_RAM_SIZE) is where gd, the stack and malloc go; it must not overlap the kernel's final
++ * location (0x8C001000-0x8C300000), the U-Boot image (CONFIG_TEXT_BASE...) or the image behind it.
++ */
++#define CFG_SYS_SDRAM_BASE		0x8C000000
++#define CFG_SYS_SDRAM_SIZE		0x04000000
++#define CFG_DP10_RAM_SIZE		0x00380000
++
++#define CFG_SYS_BOOTMAPSZ		(8 * 1024 * 1024)
++
++#endif /* __CONFIG_H */

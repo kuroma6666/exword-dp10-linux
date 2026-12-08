@@ -15,12 +15,13 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
 |---|---|---|
 | `linux/` | Linux 6.18.65 向けの SH-4A ボード `mach-dp10`、Buildroot の設定、カーネルの設定の差分、ビルドスクリプト。`overlay/` は追加ファイル。`patches/` は Kconfig と Makefile の差分 | GPL-2.0-only。`LICENSE` |
 | `loader/` | アドインのローダ。`stage1/` はステージ 1、`stage2/` はステージ 2、`payload/` はカーネル起動のペイロード。変種は下に書く | MIT。`LICENSE-MIT` |
+| `uboot/` | U-Boot を `dp10ldh` の後ろで動かすための、ボード定義などの patch、ビルドスクリプト、kimg の本体を作る `mkubbody.py`、QEMU での確認スクリプト。U-Boot の本体は含めず、upstream の commit を取得して patch を当てる。実機では未確認 | patch は GPL-2.0-or-later。スクリプトは MIT。`LICENSE-MIT` |
 | `include/dp10/` | ローダが共有するヘッダ。メモリマップ、bootinfo と kimg ヘッダ、機種・FW 版を読むだけで確かめる関数の宣言。ローダはステージ 1・ステージ 2・ペイロード。参照は `#include <dp10/boot.h>` の形 | MIT。`LICENSE-MIT` |
 | `tools/` | kimg のヘッダを付ける `mkkimg.py`。画面のフォントの表を字形の絵から作る `gen_font5x7.py` | MIT。`LICENSE-MIT` |
 | 最上位の `Makefile`、`.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` | ビルドの入口、リポジトリの設定、図を作るスクリプト | 最上位の `Makefile` は MIT。`LICENSE-MIT`。ほかは GPL-2.0-only |
 | `README.md`、`CODE.md` | 入口の文書 | CC BY 4.0。`LICENSE-docs` |
 | `third_party/` | 外部の依存の一覧 `DEPENDENCIES.md`。取得物の版・チェックサム `deps.lock`。写して持つものを置く場所。今は無い | 文章は CC BY 4.0。`DEPENDENCIES.md` と `README.md`。`LICENSE-docs`。`deps.lock` は MIT。`LICENSE-MIT`。この一覧のライセンスは、列挙した第三者のものには及ばない。第三者のものは Linux、Buildroot など |
-| `docs/linux/` | 起動プロトコル、ハードウェアのノート、カーネルの読み込み、移植の要約、キーマップ、設計図。設計図は PlantUML と SVG | CC BY 4.0。`LICENSE-docs` |
+| `docs/linux/` | 起動プロトコル、ハードウェアのノート、カーネルの読み込み、移植の要約、キーマップ、U-Boot の構成、設計図。設計図は PlantUML と SVG | CC BY 4.0。`LICENSE-docs` |
 | `docs/spec/` | アドインの実行環境、SoC の同定、基板の写真 | CC BY 4.0。`LICENSE-docs` |
 
 `loader/` の変種:
@@ -55,7 +56,7 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
     - OS の入口の先頭 12 バイト。3 語。DP10 世代かの判定に使う署名。
   - これら以外の本体の内容は含まない。
 
-Linux 本体のソースは含めない。
+Linux 本体と U-Boot のソースは含めない。U-Boot は `uboot/patches/` の差分だけを置く。
 
 - 外部の依存の版・取得元・sha256・ライセンスは、[`third_party/DEPENDENCIES.md`](third_party/DEPENDENCIES.md) と `third_party/deps.lock` にある。
 - `linux/build.sh` が kernel.org から `linux-6.18.65.tar.xz` を取得し、`patches/` と `overlay/` を当てる。
@@ -79,7 +80,9 @@ Linux 本体のソースは含めない。
   - `make kernel`: Linux カーネル。`linux/build.sh`。
     - 初回は Buildroot の toolchain を作るので 1 時間前後。
     - `make kimg` は kimg `$(LX)/out/dp10.kimg` を作る。
-  - `make all`: `loader` と `kimg`。
+  - `make uboot`: U-Boot。`uboot/build.sh uboot`。先に `make toolchain` が要る。
+  - `make kimg-uboot`: U-Boot と uImage の kimg `$(O)/uboot/img/ub-dp10.kimg`。`make kernel` が先に要る。
+  - `make all`: `loader` と `kimg`。`uboot` と `kimg-uboot` は含めない。
   - `make clean`: ローダとカーネルの成果物を消す。
   - `make distclean`: `$(O)` 全体を消す。
 - 環境変数:
