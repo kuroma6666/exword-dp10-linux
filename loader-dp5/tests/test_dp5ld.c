@@ -266,15 +266,16 @@ static void test_screen(void) {
     CHECK(SC_COLS * SC_CHAR_W + 4 <= DP5_SCREEN_W);
 }
 
-/* v4: 成功の経路が出す行(見出し、GATE、OPEN、SIZE、READ x2、CLOSE、BYTES、ALL OK、UNCOMPRESSING)が最終行を使い回さずに収まる。
-   v4 の見出しと最長の行が桁数に収まる。VRAM の P1・P2 の別名が物理と合う。窓(0x2A・0x2B)の語が 0〜255 で SDK の lcdc_set_window(0, 0, 528, 320) と同じ */
-static void test_v4(void) {
+/* v5: 成功の経路が出す行(見出し、GATE、OPEN、SIZE、READ x2、CLOSE、BYTES、ALL OK、UNCOMPRESSING)が最終行を使い回さずに収まる。
+   見出しと最長の行が桁数に収まる。VRAM の P1・P2 の別名が物理と合う */
+static void test_v5(void) {
     CHECK(SC_MAX_LINES >= 12);
-    CHECK(sizeof("DP5LD LOADER v4 (XD-A4850 only)") - 1 <= SC_COLS);
+    CHECK(sizeof("DP5LD LOADER v5 (XD-A4850 only)") - 1 <= SC_COLS);
     CHECK(sizeof("UNCOMPRESSING KERNEL (ABOUT 8 S)") - 1 <= SC_COLS);
     CHECK(DP5_VRAM_P1 == (DP5_VRAM_PHYS | 0x80000000u));
-    CHECK(((DP5_SCREEN_W - 1) >> 8) == 0x02u && ((DP5_SCREEN_W - 1) & 0xFFu) == 0x0Fu);
-    CHECK(((0x28u + DP5_SCREEN_H - 1u) >> 8) == 0x01u && ((0x28u + DP5_SCREEN_H - 1u) & 0xFFu) == 0x67u);
+    CHECK(DP5_SCREEN_W == 0x0210u && DP5_SCREEN_H == 0x0140u);
+    CHECK((DP5_VRAM_PHYS & 0x1FFFFFFFu) == DP5_VRAM_PHYS && (DP5_VRAM_P2 & 0x1FFFFFFFu) == DP5_VRAM_PHYS); /* 転送元は vram & 0x1FFFFFFF */
+    CHECK((DP5_SCREEN_W * DP5_SCREEN_H) % 16u == 0u); /* TCR3 = 幅 x 高さ / 16(16 バイト転送) */
     CHECK(DP5_VRAM_BYTES % 32u == 0u); /* ocbp は 32 バイトの行単位 */
 }
 
@@ -286,7 +287,7 @@ int main(void) {
     test_whys();
     test_size();
     test_screen();
-    test_v4();
+    test_v5();
     printf("%d checks, %d failed\n", n_tests, n_fail);
     return n_fail ? 1 : 0;
 }

@@ -3,9 +3,8 @@
    OS が動いている間(この C):
      1. 二重起動の防止(*arg == 1 なら何もせず -1。OS は戻り値を捨てる)
      2. 照合(dp5_gate.h)。1 つでも外れたら、何も書かずに -2(OS は -2 だけを「終了」と解釈する。-2 以外だと入口を呼び直して固まる。docs/spec/addin-environment.md 4.3 節)
-     3. 画面に段階を出す(VRAM 0xAC200000 への描画と、SDK の lcdc_copy_vram と同じ列の LCD 転送。DP10 のローダの画面に、文字の大きさ・行の高さ・色・語をそろえた)
-        v4: 実機で画面が出なかった場合の候補ごとに手を足した。(a) 描く前に VRAM の P1 の行を ocbp する (b) 転送のたびに窓(0x2A・0x2B。SDK の lcdc_set_window と同じ値)を書く
-        (c) 転送の間だけ SR.IMASK=15 (d) 転送の前に DMAOR の AE・NMIF を 0 にする (e) 保持の間、1/8 ごとに全行を描き直して転送し直す
+     3. 画面に段階を出す(VRAM 0xAC200000 への描画と、LCD 転送。DP10 のローダの画面に、文字の大きさ・行の高さ・色・語をそろえた)
+        v5: 転送は 0x2C だけを送る SDK 互換の列。幅・高さ・VRAM の番地は初期値を持つ変数(.data)から読む。描く前に VRAM の P1 の行を ocbp する
      4. zImage を OS のファイル API で空き帯(物理 0x0C254000〜)へ読む。大きさが収まらなければ、読む前に -2
      5. SR.IMASK=15、RAM 全体を ocbp、zImage の和を再計算して一致を確かめ、stub を P2 の別名で置いて飛ぶ。ここから先は戻らない(不一致なら IMASK を戻して -2)
    OS を止めた後(stub.S): 周辺の停止、MMU 停止、キャッシュ無効化、zImage の入口へ。画面は書かない。
@@ -36,60 +35,44 @@ extern const u8 stub_blob_start[], stub_blob_end[];
    1 周 = 12 命令(jsr+arch_synco+rts+ループ本体)で、実機の動画で 1 周 0.4745 µs(約 22 サイクル)と測れた。
    2.0 s / 0.4745 µs = 4.215e6 周 → 4,200,000 周 = 1.99 秒。失敗で OS へ戻る経路は 4 回分(約 8 秒) */
 #define HOLD_LOOPS 4200000u
-#define HOLD_SLICES 8u /* 保持を等分し、各区間の前に画面を描き直す(v4)。HOLD_LOOPS は割り切れる値 */
 
 static u32 rd32_hw(u32 a) { return *(volatile u32 *)a; }
 
-/* ---- LCD の転送(SDK の lcdc_copy_vram と同じ列。v4 は窓の設定・IMASK・DMAOR のフラグ消しを足した)---- */
-static void lcd_cmd(volatile u8 *portr, volatile u16 *lcd, u16 c) {
-    *portr = (u8)(*portr & 0xEFu);
-    *lcd = c;
-    arch_synco();
-    *portr = (u8)(*portr | 0x10u);
-}
-static void lcd_dat(volatile u16 *lcd, u32 v) {
-    *lcd = (u16)v;
-    arch_synco();
-}
+/* ---- LCD の転送 ----
+   LCD ポートへ送るコマンドは 0x2C だけ(窓 0x2A・0x2B は送らない)。画面の幅・高さ・VRAM の番地は、初期値を持つ変数(.data)から読む。
+   順序: PORTR の bit4 を落とす、0x2C を LCD ポートへ、bit4 を戻す(各段の後に synco)、TCR3・SAR3・DAR3、DMAOR の DME を落とす、CHCR3、DMAOR の DME を立てる、TE を待つ。
+   v5: 実機で、この順の転送と .data を持つ構成で画面が出た。窓の送出、IMASK、DMAOR の AE・NMIF 消し、保持中の描き直しは入れない */
+static volatile u32 g_vram = DP5_VRAM_P2;
+static volatile u16 g_w = DP5_SCREEN_W;
+static volatile u16 g_h = DP5_SCREEN_H;
+
 static void lcd_flush(void) {
     volatile u8 *portr = (volatile u8 *)0xA405013Cu;
     volatile u16 *lcd = (volatile u16 *)0xB4000000u;
     volatile u32 *dm = (volatile u32 *)0xFE008050u; /* +0 SAR3、+4 DAR3、+8 TCR3、+0xC CHCR3 */
     volatile u16 *dmaor = (volatile u16 *)0xFE008060u;
-    u32 w, old_sr;
-    old_sr = arch_mask_irq();
-    /* 窓: SDK の lcdc_set_window(0, 0, 528, 320)。行は 0x28 から(y に 0x28 を足す。dp5-lcd.md 1.1)。各語は 0〜255 */
-    lcd_cmd(portr, lcd, 0x002Au);
-    lcd_dat(lcd, 0x00u);
-    lcd_dat(lcd, 0x00u);
-    lcd_dat(lcd, (DP5_SCREEN_W - 1) >> 8);
-    lcd_dat(lcd, (DP5_SCREEN_W - 1) & 0xFFu);
-    lcd_cmd(portr, lcd, 0x002Bu);
-    lcd_dat(lcd, 0x28u >> 8);
-    lcd_dat(lcd, 0x28u & 0xFFu);
-    lcd_dat(lcd, (0x28u + DP5_SCREEN_H - 1u) >> 8);
-    lcd_dat(lcd, (0x28u + DP5_SCREEN_H - 1u) & 0xFFu);
-    lcd_cmd(portr, lcd, 0x002Cu);
-    dm[2] = (u32)(DP5_SCREEN_W * DP5_SCREEN_H) >> 4;
-    dm[0] = DP5_VRAM_PHYS;
-    dm[1] = 0x14000000u;
-    *dmaor = (u16)(*dmaor & 0xFFF8u); /* DME、AE、NMIF を 0 に(他のビットは保つ) */
+    u32 w;
+    *portr = (u8)(*portr & 0xEFu);
+    arch_synco();
+    *lcd = 0x002Cu;
+    arch_synco();
+    *portr = (u8)(*portr | 0x10u);
+    arch_synco();
+    dm[2] = ((u32)g_w * (u32)g_h) >> 4;
+    dm[0] = g_vram & 0x1FFFFFFFu;
+    dm[1] = 0xB4000000u & 0x1FFFFFFFu;
+    *dmaor = (u16)(*dmaor & 0xFFFEu);
     dm[3] = 0x40101401u;
     *dmaor = (u16)(*dmaor | 1u);
     for (w = 0x00400000u; w != 0u; w--) {
         if (dm[3] & 2u) break;
     }
-    arch_set_sr(old_sr);
 }
 
 /* ---- 行バッファ ---- */
 static int sl;
 static char sb[SC_COLS + 1];
 static int sn;
-/* 出した行の控え(保持の間に描き直すため。v4)。sl が最終行で止まるときは、最終行を上書きする(描画と同じ) */
-static char st_txt[SC_MAX_LINES][SC_COLS + 1];
-static u16 st_col[SC_MAX_LINES];
-static int st_n;
 
 static void s_s(const char *t) {
     while (*t && sn < SC_COLS) sb[sn++] = *t++;
@@ -116,31 +99,15 @@ static void s_d(int v) {
     }
 }
 static void s_emit(u16 col) {
-    int i;
     sb[sn] = 0;
-    for (i = 0; i <= sn; i++) st_txt[sl][i] = sb[i];
-    st_col[sl] = col;
-    if (sl + 1 > st_n) st_n = sl + 1;
     sc_line(VRAM, sl, col, sb);
     if (sl < SC_MAX_LINES - 1) sl++;
     sn = 0;
     lcd_flush();
 }
-/* 全行を描き直して転送する(OS が VRAM・LCD を後から上書きしていても戻る)。先に VRAM の P1 の行を書き戻して無効にする */
-static void redraw_all(void) {
-    int i;
-    arch_ocbp_range(DP5_VRAM_P1, DP5_VRAM_BYTES / 32u);
-    sc_rect(VRAM, 0, 0, DP5_SCREEN_W, DP5_SCREEN_H, 0);
-    for (i = 0; i < st_n; i++) sc_line(VRAM, i, st_col[i], st_txt[i]);
-    lcd_flush();
-}
 static void hold(void) {
-    u32 k;
-    for (k = 0; k < HOLD_SLICES; k++) {
-        volatile u32 n = HOLD_LOOPS / HOLD_SLICES;
-        redraw_all();
-        while (n--) arch_synco();
-    }
+    volatile u32 n = HOLD_LOOPS;
+    while (n--) arch_synco();
 }
 static void hold_long(void) {
     int i;
@@ -171,7 +138,7 @@ static const struct cand cands[] = {
     {"\\\\drv0\\dp5ld\\_content\\dp5kern.bin", "F drv0 id"},
     {"\\\\drv0\\CASIO\\DP5LD\\_CONTENT\\DP5KERN.BIN", "G drv0 UP"},
     {"\\\\drv0\\DP5LD\\_CONTENT\\DP5KERN.BIN", "H drv0 id UP"},
-    /* 配布の ID が DP5LP のとき、OS が置く _content の下は dp5lp になる(v4 で足した。上の C〜H は ID が DP5LD のときの名前) */
+    /* 配布の ID が DP5LP のとき、OS が置く _content の下は dp5lp になる(上の C〜H は ID が DP5LD のときの名前) */
     {"\\\\crd0\\casio\\dp5lp\\_content\\dp5kern.bin", "I crd0 lp"},
     {"\\\\crd0\\CASIO\\DP5LP\\_CONTENT\\DP5KERN.BIN", "J crd0 lp UP"},
     {"\\\\drv0\\casio\\dp5lp\\_content\\dp5kern.bin", "K drv0 lp"},
@@ -199,8 +166,7 @@ int main(void *arg) {
     sc_rect(VRAM, 0, 0, DP5_SCREEN_W, DP5_SCREEN_H, 0);
     sl = 0;
     sn = 0;
-    st_n = 0;
-    s_s("DP5LD LOADER v4 (XD-A4850 only)");
+    s_s("DP5LD LOADER v5 (XD-A4850 only)");
     s_emit(SC_COL_TEXT);
     s_s("GATE OK (OS 02.01 2010/07/30)");
     s_emit(SC_COL_OK);

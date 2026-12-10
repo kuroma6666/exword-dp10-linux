@@ -24,9 +24,7 @@ CODE_END_SYMS = ('_p10', '_cands', '_font5x7', '_stub_blob_start')
 WRITERS = {'_start': 'crt0(loader/stage1/loader_start.S): .bss をゼロにする・.data を写す(自分の窓)', '_s_d': '行バッファ sb・sn(自分の .bss)',
            '_s_emit': 'VRAM の行の描画(sc_line → sc_rect・sc_char。VRAM 0xAC200000 の中)と、LCD 転送(lcd_flush)、行カウンタ sl・sn',
            '_main': '本体: 行バッファ、VRAM、LCD 転送(PORTR・LCD ポート・DMAC0 ch3)、stub の P2 への複写(0xAC39F000)、スタック',
-           '_lcd_flush': 'LCD 転送(v4: 窓 0x2A・0x2B と 0x2C を LCD ポートへ、PORTR の bit4、DMAC0 ch3 と DMAOR。SDK lcdc.c の lcdc_set_window・lcdc_copy_vram と同じ番地)',
-           '_hold': '保持の各区間の前の描き直し(v4: 行の控え st_txt・st_col の読みと、VRAM の描画、LCD 転送)',
-           '_redraw_all': '全行の描き直し(v4: VRAM の描画と LCD 転送)'}
+           '_lcd_flush': 'LCD 転送(0x2C だけを LCD ポートへ、PORTR の bit4、DMAC0 ch3 と DMAOR)'}
 OCBP_FUNCS = {'_arch_ocbp_range'}
 CTRL_ALLOWED = {'_arch_mask_irq': {'ldc'}, '_arch_set_sr': {'ldc'}}
 # 自分の窓
@@ -34,9 +32,9 @@ WIN_LO, WIN_HI = 0x70000000, 0x74020000
 # 書く先(定数として持ってよい番地)。値は理由
 WRITE_ADDR = {
     0xAC200000: 'VRAM(P2。画面の描画)', 0xAC254000: 'zImage の置き場(P2。OS のファイル API の read の送り先として渡す。自分では書かない)', 0xAC39F000: 'stub の置き場(P2)',
-    0x8C000000: 'RAM の P1 先頭(ocbp 書戻しの範囲)', 0x8C200000: 'VRAM の P1(v4: ocbp 書戻しの範囲。描画は P2 へ)', 0x8C254000: 'zImage・stub の P1(ocbp の範囲)',
-    0xA405013C: 'PORTR(LCD の RS。bit4 の読み・書き。SDK lcdc.c 49・53 行 lcdc_write_cmd)', 0xB4000000: 'LCD ポート(コマンド 0x2C。SDK lcdc.c 51・82 行)',
-    0xFE008050: 'DMAC0 SAR3(+4 DAR3、+8 TCR3、+0xC CHCR3。SDK lcdc.c 83〜85・87 行 lcdc_copy_vram)', 0xFE008060: 'DMAC0 DMAOR(SDK lcdc.c 86・88 行)',
+    0x8C000000: 'RAM の P1 先頭(ocbp 書戻しの範囲)', 0x8C200000: 'VRAM の P1(ocbp 書戻しの範囲。描画は P2 へ)', 0x8C254000: 'zImage・stub の P1(ocbp の範囲)',
+    0xA405013C: 'PORTR(LCD の RS。bit4 の読み・書き。SDK lcdc.c と同じ番地)', 0xB4000000: 'LCD ポート(コマンド 0x2C。SDK lcdc.c と同じ番地)',
+    0xFE008050: 'DMAC0 SAR3(+4 DAR3、+8 TCR3、+0xC CHCR3。SDK lcdc.c と同じ番地)', 0xFE008060: 'DMAC0 DMAOR(SDK lcdc.c と同じ番地)',
 }
 # 値としてだけ使うもの(アドレスとして書かない)。DMAC に渡す値、期待値(ROM の語)など
 VALUE_ONLY = {0x0C200000: 'DMAC SAR3 の値(VRAM の物理)', 0x14000000: 'DMAC DAR3 の値(LCD ポートの物理)', 0x40101401: 'DMAC CHCR3 の値',
@@ -45,7 +43,7 @@ VALUE_ONLY = {0x0C200000: 'DMAC SAR3 の値(VRAM の物理)', 0x14000000: 'DMAC 
               0x10300B00: '照合の期待値 PVR', 0x43440110: '照合の期待値 CVR', 0x00002C00: '照合の期待値 PRR',
               0x43415349: '照合の期待値("CASI")', 0x4F444943: '同("ODIC")', 0x53303441: '同("S04A")', 0x43313230: '同("C120")',
               0x20100730: '照合の期待値(日時)', 0x09540800: '同', 0x02010201: '同(版)', 0x80260080: '同',
-              0x7FFFFFFF: '定数', 0x3B9ACA00: '10 進変換の表(10^9)'}
+              0x1FFFFFFF: 'DMAC の物理番地へのマスク(vram・LCD ポートの別名を物理にする)', 0x7FFFFFFF: '定数', 0x3B9ACA00: '10 進変換の表(10^9)'}
 # 読むだけ(書込みの送り先にならない)。ROM 帯・ID レジスタ・OS の呼び出し口のポインタ
 READ_ONLY = {0x74000000: 'OS の呼び出し口のポインタ(DATA 窓の先頭)と OS サービスの入口(読むだけ)', 0x80260000: 'A ヘッダ(ROM。読み)', 0x80260030: 'A の版語(ROM。読み)',
              0xFF000030: 'PVR(読み)', 0xFF000040: 'CVR(読み)', 0xFF000044: 'PRR(読み)',
