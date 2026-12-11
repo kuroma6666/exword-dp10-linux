@@ -3,7 +3,8 @@
 # 成果物は $(O)(既定 <最上位>/build/loader-dp5)に作る。SDK のフォルダには何も書かない。パスは空白を含まないこと。
 # 起動コード(loader/stage1/loader_start.S)とリンカスクリプト(loader/stage1/loader.ld)、画面のフォント(loader/stage1/font5x7.c)は、DP10 のローダと共用する。SDK の crt0 は使わない。
 #   make all    dp5ld.d01 を作る(書込み監査・ホスト試験は make check)
-#   make check  ホスト試験(tests/)と、書込み監査(scripts/audit_writes.py)
+#   make check  ホスト試験(tests/)と、書込み監査(scripts/audit_writes.py)、パッケージの htm の改行検査
+#   make pkg-htm  パッケージの htm 3 本を $(O)/pkg に CRLF で作る(LF では OS がアドインを起動しない)
 .SUFFIXES:
 
 TOP      ?= $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
@@ -51,11 +52,15 @@ $(O)/dp5ld.dis: $(O)/dp5ld.elf
 	$(OBJDUMP) -d -z $< > $@
 	$(NM) -S -n $< > $(O)/dp5ld.nm
 
-check: all
+pkg-htm:
+	$(PYTHON) -I -X utf8 $(D5)/scripts/mkpkg_htm.py write $(O)/pkg
+
+check: all pkg-htm
 	bash $(D5)/scripts/run_host_test.sh
 	$(PYTHON) -I -X utf8 $(D5)/scripts/audit_writes.py $(O)
+	$(PYTHON) -I -X utf8 $(D5)/scripts/mkpkg_htm.py check $(O)/pkg
 
 clean:
 	rm -rf $(O)
 
-.PHONY: all check clean
+.PHONY: all check clean pkg-htm

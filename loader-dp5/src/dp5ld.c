@@ -3,7 +3,8 @@
    OS が動いている間(この C):
      1. 二重起動の防止(*arg == 1 なら何もせず -1。OS は戻り値を捨てる)
      2. 照合(dp5_gate.h)。1 つでも外れたら、何も書かずに -2(OS は -2 だけを「終了」と解釈する。-2 以外だと入口を呼び直して固まる。docs/spec/addin-environment.md 4.3 節)
-     3. 画面に段階を出す(VRAM 0xAC200000 への描画と、SDK の lcdc_copy_vram と同じ列の LCD 転送。DP10 のローダの画面に、文字の大きさ・行の高さ・色・語をそろえた)
+     3. 画面に段階を出す(VRAM 0xAC200000 への描画と、LCD 転送。DP10 のローダの画面に、文字の大きさ・行の高さ・色・語をそろえた)
+        v5: 転送は 0x2C だけを送る SDK 互換の列。幅・高さ・VRAM の番地は初期値を持つ変数(.data)から読む。描く前に VRAM の P1 の行を ocbp する
      4. zImage を OS のファイル API で空き帯(物理 0x0C254000〜)へ読む。大きさが収まらなければ、読む前に -2
      5. SR.IMASK=15、RAM 全体を ocbp、zImage の和を再計算して一致を確かめ、stub を P2 の別名で置いて飛ぶ。ここから先は戻らない(不一致なら IMASK を戻して -2)
    OS を止めた後(stub.S): 周辺の停止、MMU 停止、キャッシュ無効化、zImage の入口へ。画面は書かない。
@@ -37,7 +38,14 @@ extern const u8 stub_blob_start[], stub_blob_end[];
 
 static u32 rd32_hw(u32 a) { return *(volatile u32 *)a; }
 
-/* ---- LCD の転送(SDK の lcdc_copy_vram と同じ列)---- */
+/* ---- LCD の転送 ----
+   LCD ポートへ送るコマンドは 0x2C だけ(窓 0x2A・0x2B は送らない)。画面の幅・高さ・VRAM の番地は、初期値を持つ変数(.data)から読む。
+   順序: PORTR の bit4 を落とす、0x2C を LCD ポートへ、bit4 を戻す(各段の後に synco)、TCR3・SAR3・DAR3、DMAOR の DME を落とす、CHCR3、DMAOR の DME を立てる、TE を待つ。
+   v5: 実機で、この順の転送と .data を持つ構成で画面が出た。窓の送出、IMASK、DMAOR の AE・NMIF 消し、保持中の描き直しは入れない */
+static volatile u32 g_vram = DP5_VRAM_P2;
+static volatile u16 g_w = DP5_SCREEN_W;
+static volatile u16 g_h = DP5_SCREEN_H;
+
 static void lcd_flush(void) {
     volatile u8 *portr = (volatile u8 *)0xA405013Cu;
     volatile u16 *lcd = (volatile u16 *)0xB4000000u;
@@ -45,12 +53,14 @@ static void lcd_flush(void) {
     volatile u16 *dmaor = (volatile u16 *)0xFE008060u;
     u32 w;
     *portr = (u8)(*portr & 0xEFu);
+    arch_synco();
     *lcd = 0x002Cu;
     arch_synco();
     *portr = (u8)(*portr | 0x10u);
-    dm[2] = (u32)(DP5_SCREEN_W * DP5_SCREEN_H) >> 4;
-    dm[0] = DP5_VRAM_PHYS;
-    dm[1] = 0x14000000u;
+    arch_synco();
+    dm[2] = ((u32)g_w * (u32)g_h) >> 4;
+    dm[0] = g_vram & 0x1FFFFFFFu;
+    dm[1] = 0xB4000000u & 0x1FFFFFFFu;
     *dmaor = (u16)(*dmaor & 0xFFFEu);
     dm[3] = 0x40101401u;
     *dmaor = (u16)(*dmaor | 1u);
@@ -128,6 +138,13 @@ static const struct cand cands[] = {
     {"\\\\drv0\\dp5ld\\_content\\dp5kern.bin", "F drv0 id"},
     {"\\\\drv0\\CASIO\\DP5LD\\_CONTENT\\DP5KERN.BIN", "G drv0 UP"},
     {"\\\\drv0\\DP5LD\\_CONTENT\\DP5KERN.BIN", "H drv0 id UP"},
+    /* 配布の ID が DP5LP のとき、OS が置く _content の下は dp5lp になる(上の C〜H は ID が DP5LD のときの名前) */
+    {"\\\\crd0\\casio\\dp5lp\\_content\\dp5kern.bin", "I crd0 lp"},
+    {"\\\\crd0\\CASIO\\DP5LP\\_CONTENT\\DP5KERN.BIN", "J crd0 lp UP"},
+    {"\\\\drv0\\casio\\dp5lp\\_content\\dp5kern.bin", "K drv0 lp"},
+    {"\\\\drv0\\dp5lp\\_content\\dp5kern.bin", "L drv0 lp id"},
+    {"\\\\drv0\\CASIO\\DP5LP\\_CONTENT\\DP5KERN.BIN", "M drv0 lp UP"},
+    {"\\\\drv0\\DP5LP\\_CONTENT\\DP5KERN.BIN", "N drv0 lp id UP"},
 };
 #define NCAND ((int)(sizeof(cands) / sizeof(cands[0])))
 
@@ -145,10 +162,11 @@ int main(void *arg) {
     slen = (u32)(stub_blob_end - stub_blob_start);
     if (slen == 0u || slen > DP5_STUB_MAX || (slen & 3u) != 0u) return OS_RET(2);
 
+    arch_ocbp_range(DP5_VRAM_P1, DP5_VRAM_BYTES / 32u);
     sc_rect(VRAM, 0, 0, DP5_SCREEN_W, DP5_SCREEN_H, 0);
     sl = 0;
     sn = 0;
-    s_s("DP5LD v3 (XD-A4850 only)");
+    s_s("DP5LD LOADER v5 (XD-A4850 only)");
     s_emit(SC_COL_TEXT);
     s_s("GATE OK (OS 02.01 2010/07/30)");
     s_emit(SC_COL_OK);
@@ -226,6 +244,8 @@ int main(void *arg) {
     /* ここから OS を止める準備。判断(照合・大きさ・読込み)は済んでいる。引き継ぎ直前の行を保つ(DP10 のローダの成功経路と同じ) */
     s_s("ALL OK. JUMP TO KERNEL");
     s_emit(SC_COL_OK);
+    s_s("UNCOMPRESSING KERNEL (ABOUT 8 S)");
+    s_emit(SC_COL_INFO);
     hold();
     old_sr = arch_mask_irq();
     arch_ocbp_range(DP5_RAM_P1, DP5_RAM_BYTES / 32u);

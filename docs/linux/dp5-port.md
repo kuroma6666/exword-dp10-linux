@@ -102,6 +102,9 @@
   - `make loader-dp5`
   - 成果物は `build/loader-dp5/dp5ld.d01`。
   - `make check-dp5` で、ホスト試験と書込み監査をする。
+- パッケージの htm（`diction.htm`、`infodp5.htm`、`infogt5.htm`）は CRLF にする。
+  - LF だと、OS がアドインを起動せず、一瞬でライブラリーに戻る（XD-A4850 で確認）。
+  - `make pkg-htm` で `build/loader-dp5/pkg` に CRLF で作る。`make check-dp5` が改行を検査する。
 - ローダは、SD のルートの `dp5kern.bin`（zImage）を読む。ファイル名は 8.3 形式である。
 - 本リポジトリは、本機への導入手順を扱わない。
 - 起動に使う SD・辞書の置き場や、フォント・辞書・壁紙のデータは、このリポジトリに含めない。
