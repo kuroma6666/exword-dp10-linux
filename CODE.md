@@ -121,7 +121,7 @@ Linux 本体のソースは含めない。
   - 例外は、版の表に載せた照合の定数だけ。
     - 載せた先は `include/dp10/gate.h`、`loader/stage1/ldr_gate.h`、`loader/stage1/dp10_gate.c` と、`docs/linux/linux-kernel-load.md` 9 節。
 - 認証の鍵と手順、本体を書き換える経路の手順。
-- 実機外の検証用の環境と、実機のダンプを前提にした解析スクリプト。
+- 本体のソフトウェアやダンプを使う、実機外の検証用の環境と解析スクリプト。
 - 貢献を受け取るときの詳しい範囲は、[CONTRIBUTING.md](CONTRIBUTING.md) の 2 節にある。
 
 ## 免責
