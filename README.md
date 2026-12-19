@@ -149,6 +149,7 @@ SoC の型番を断定するものではない。
 
 読みたい内容ごとの入口である。
 図の番号と一覧は [docs/linux/design/README.md](docs/linux/design/README.md) にある。
+貢献のしかたは [CONTRIBUTING.md](CONTRIBUTING.md)、AI の利用方針は [AI_POLICY.md](AI_POLICY.md) にある。
 
 ### docs/linux: ローダと Linux
 
@@ -219,7 +220,7 @@ SoC の型番を断定するものではない。
 ライセンス:
 
 - 文章・図・写真は、クリエイティブ・コモンズ 表示 4.0 国際（CC BY 4.0）で提供する。
-  - 対象は、`README.md`、`CODE.md`、`third_party/DEPENDENCIES.md`、`third_party/README.md` と、`docs/` 配下である。
+  - 対象は、`README.md`、`CODE.md`、`CONTRIBUTING.md`、`AI_POLICY.md`、`AGENTS.md`、`CLAUDE.md`、`third_party/DEPENDENCIES.md`、`third_party/README.md` と、`docs/` 配下である。
   - 条文の全文は `LICENSE-docs` にある。
 - ローダ、共有ヘッダ、ツール、ビルドの入口は、MIT ライセンスで提供する。
   - 条文は、リポジトリ直下の `LICENSE-MIT` にある。
@@ -368,7 +369,7 @@ SoC の型番を断定するものではない。
   - Findings come from two units only.
 - License:
   - Text is CC BY 4.0. See `LICENSE-docs`.
-    - Text is `README.md`, `CODE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
+    - Text is `README.md`, `CODE.md`, `CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, `CLAUDE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
   - Copyright kuroma6666.
   - The loader, shared headers, tools and top-level build entry are MIT. See `LICENSE-MIT`.
     - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.

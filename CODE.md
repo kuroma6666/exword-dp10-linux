@@ -18,7 +18,7 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
 | `include/dp10/` | ローダが共有するヘッダ。メモリマップ、bootinfo と kimg ヘッダ、機種・FW 版を読むだけで確かめる関数の宣言。ローダはステージ 1・ステージ 2・ペイロード。参照は `#include <dp10/boot.h>` の形 | MIT。`LICENSE-MIT` |
 | `tools/` | kimg のヘッダを付ける `mkkimg.py`。画面のフォントの表を字形の絵から作る `gen_font5x7.py` | MIT。`LICENSE-MIT` |
 | 最上位の `Makefile`、`.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` | ビルドの入口、リポジトリの設定、図を作るスクリプト | 最上位の `Makefile` は MIT。`LICENSE-MIT`。ほかは GPL-2.0-only |
-| `README.md`、`CODE.md` | 入口の文書 | CC BY 4.0。`LICENSE-docs` |
+| `README.md`、`CODE.md`、`CONTRIBUTING.md`、`AI_POLICY.md`、`AGENTS.md`、`CLAUDE.md` | 入口の文書、貢献と AI の利用の方針、エージェント向けの指示 | CC BY 4.0。`LICENSE-docs` |
 | `third_party/` | 外部の依存の一覧 `DEPENDENCIES.md`。取得物の版・チェックサム `deps.lock`。写して持つものを置く場所。今は無い | 文章は CC BY 4.0。`DEPENDENCIES.md` と `README.md`。`LICENSE-docs`。`deps.lock` は MIT。`LICENSE-MIT`。この一覧のライセンスは、列挙した第三者のものには及ばない。第三者のものは Linux、Buildroot など |
 | `docs/linux/` | 起動プロトコル、ハードウェアのノート、カーネルの読み込み、移植の要約、キーマップ、設計図。設計図は PlantUML と SVG | CC BY 4.0。`LICENSE-docs` |
 | `docs/spec/` | アドインの実行環境、SoC の同定、基板の写真 | CC BY 4.0。`LICENSE-docs` |
