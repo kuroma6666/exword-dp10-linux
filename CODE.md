@@ -56,6 +56,7 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
   - これら以外の本体の内容は含まない。
 
 Linux 本体のソースは含めない。
+カーネルのバイナリも配らない。各自でビルドする。
 
 - 外部の依存の版・取得元・sha256・ライセンスは、[`third_party/DEPENDENCIES.md`](third_party/DEPENDENCIES.md) と `third_party/deps.lock` にある。
 - `linux/build.sh` が kernel.org から `linux-6.18.65.tar.xz` を取得し、`patches/` と `overlay/` を当てる。

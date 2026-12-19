@@ -28,11 +28,12 @@ AI を使うときは、[AI の利用方針](AI_POLICY.md) も読んでくださ
 - 認証の鍵と手順、コピーや利用を制限する仕組みを回避するコードと手順
 - 本体の内蔵ストレージやファームウェアを書き換えるコードと手順、導入手順
 - 実機外の検証用の環境と、実機のダンプを前提にした解析スクリプト
+- ビルド済みのカーネルのバイナリ。カーネルは配らず、各自でビルドする
 - 秘密保持の約束がある資料や、流出した内部資料と、そこから得た情報
 
-書いてよいものは、自分で書いたコードと、観測した動作や仕様を自分の言葉で述べたものです。
+書いてよいものは、自分で書いたコードと、観測や解析で分かった動作・仕様（番号の対応、戻り値の意味など）を、自分の言葉や表で述べたものです。
 迷うときは、中身を貼らずに Issue で聞いてください。
-誤って入れたときは、その中身を貼らずに、すぐに Issue で知らせてください。後の commit で消しても、履歴に残るためです。
+誤って入れたときは、すぐに Issue で知らせてください。中身も、その場所への直接のリンクも書かないでください。後の commit で消しても、履歴に残るためです。
 
 ## ライセンスと権利
 
@@ -66,11 +67,12 @@ The main reason is that we do not distribute the rights holders' works, or means
 - Authentication keys or procedures, or code or procedures that circumvent copy or access controls
 - Code or procedures that rewrite the internal storage or firmware, or install procedures
 - Off-device test environments, or analysis scripts that depend on device dumps
+- Prebuilt kernel binaries. We do not distribute the kernel; build it yourself
 - Material under a confidentiality obligation, leaked internal material, or information taken from either
 
-Code you wrote yourself, and behavior or specifications described in your own words, are fine.
+Code you wrote yourself is fine. So are behavior and specifications learned by observation or analysis (such as number mappings or the meaning of return values), described in your own words or tables.
 If unsure, ask in an issue without pasting the material.
-If you include something by mistake, open an issue right away without pasting it again: deleting it in a later commit leaves it in the history.
+If you include something by mistake, open an issue right away, without pasting it again or linking directly to it: deleting it in a later commit leaves it in the history.
 
 ## License and rights
 
