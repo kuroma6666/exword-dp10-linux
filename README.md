@@ -308,6 +308,7 @@ SoC の型番を断定するものではない。
     - OS の入口の先頭 12 バイト。
     - サービス表の先頭 4 語。
     - ヘッダの形式を見分ける署名の文字列。
+    - DP5 は、版の語と CPU の識別値も載せる。
 - SoC の型番は確定していない。
   - コア ID は SH7734 系と読める。
   - 周辺の配置は SH7734 の公開アドレスと合わない。
@@ -391,13 +392,13 @@ SoC の型番を断定するものではない。
 - We analyzed the device.
   - Means: public documents, observation on the device, privileged register reads, static analysis of the device software, and checks on a RAM image.
   - We do not distribute firmware, dumps, dictionaries, fonts, screen images, kernel binaries, authentication keys, or any install procedure.
-  - Findings come from two units only.
+  - DP10 findings come from two units only. The DP5 prototype was checked on an XD-A4850.
 - License:
   - Text is CC BY 4.0. See `LICENSE-docs`.
     - Text is `README.md`, `CODE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
   - Copyright kuroma6666.
   - The loader, shared headers, tools and top-level build entry are MIT. See `LICENSE-MIT`.
-    - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.
+    - These are `loader/`, `loader-dp5/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.
   - `linux/` is GPL-2.0-only. See `LICENSE`.
   - `.gitattributes`, `.gitignore`, `docs/linux/design/render.sh` stay GPL-2.0-only.
   - Quoted third-party material stays under its own licenses.
