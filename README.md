@@ -287,6 +287,7 @@ SoC の型番を断定するものではない。
     - 番地、機種コード、バイト和、日時。
     - OS の入口の先頭 12 バイト。
     - サービス表の先頭 4 語。
+    - ヘッダの形式を見分ける署名の文字列。
 - SoC の型番は確定していない。
   - コア ID は SH7734 系と読める。
   - 周辺の配置は SH7734 の公開アドレスと合わない。
@@ -369,7 +370,7 @@ SoC の型番を断定するものではない。
   - The peripheral layout does not match the public SH7734 addresses.
 - We analyzed the device.
   - Means: public documents, observation on the device, privileged register reads, static analysis of the device software, and checks on a RAM image.
-  - We do not distribute firmware, dumps, dictionaries, fonts, screen images, authentication keys, or any install procedure.
+  - We do not distribute firmware, dumps, dictionaries, fonts, screen images, kernel binaries, authentication keys, or any install procedure.
   - Findings come from two units only.
 - License:
   - Text is CC BY 4.0. See `LICENSE-docs`.

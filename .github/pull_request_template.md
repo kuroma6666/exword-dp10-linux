@@ -1,6 +1,6 @@
 ## 変更内容 / Changes
 
-<!-- 何を、なぜ変えるか。What and why. 誤字の修正なら、以下は消してかまいません。Delete the rest for typo fixes. -->
+<!-- 何を、なぜ変えるか。What and why. 誤字の修正なら、最後の「確認」以外の欄は消してかまいません。For typo fixes, you may delete every section except the checklist. -->
 
 ## 確認したこと / Verification
 

@@ -19,7 +19,7 @@
 - 認証の鍵と手順、コピーや利用の制限を回避するコードと手順
 - 本体の内蔵ストレージやファームウェアを書き換えるコードと手順、導入手順
 - 実機外の検証用の環境と、ダンプを前提にした解析スクリプト。使った環境の名前と結果は書いてかまいません
-- ビルド済みのバイナリ。カーネルは配らず、各自でビルドします
+- このリポジトリのコードや、本体で動くものをビルドしたバイナリ。カーネルは配らず、各自でビルドします
 - 秘密保持の約束がある資料、流出した資料と、そこから得た情報
 
 書いてよいものは、次のとおりです。
@@ -27,6 +27,7 @@
 - 自分で書いたコード
 - 観測や解析で分かった動作・仕様を、自分の言葉や表で述べたもの。ハードウェアを動かすのに要るレジスタの値と順序を含みます
 - 機種・FW 版の照合に使う短い定数。今ある欄と同じ種類と長さまでです
+- 出典や開発の道具として、公開のリポジトリ・資料・配布ページを示すリンク。鍵、手順、上に挙げたものを直接指すリンクは除きます
 
 迷うときは、中身を貼らずに Issue で聞いてください。
 
@@ -54,7 +55,7 @@ AI を使った貢献を歓迎します。このリポジトリのコードと�
 
 ## 6. 連絡と対応
 
-- 権利についての連絡と、2 節のものが入っているという連絡は、[Issue](https://github.com/kuroma6666/exword-dp10-linux/issues) で受けます。中身も、その場所へのリンクも書かないでください。
+- 権利についての連絡と、2 節のものが入っているという連絡は、[Issue](https://github.com/kuroma6666/exword-dp10-linux/issues) で受けます。ファイル名か PR の番号だけを書き、中身と、中身への直接のリンクは書かないでください。
 - 2 節のものを含む PR は取り込まず、閉じます。必要なら、履歴からの削除を GitHub に依頼します。
 - この文書は所有者が PR で変えます。日本語版と英語版が食い違うときは、日本語版を優先します。
 
@@ -79,7 +80,7 @@ Do not put any of the following, links to where they can be obtained, or code th
 - Authentication keys or procedures, or code or procedures that circumvent copy or usage restrictions
 - Code or procedures that rewrite the internal storage or firmware, or install procedures
 - Off-device test environments, or analysis scripts that depend on dumps. You may state the name of the environment you used and the results
-- Prebuilt binaries. We do not distribute the kernel; build it yourself
+- Binaries built from this repository's code or that run on the device. We do not distribute the kernel; build it yourself
 - Material under a confidentiality obligation, leaked material, or information taken from either
 
 The following are fine.
@@ -87,6 +88,7 @@ The following are fine.
 - Code you wrote yourself
 - Behavior and specifications learned by observation or analysis, described in your own words or tables. This includes the register values and order needed to operate the hardware
 - Short constants for the model/firmware check, limited to the kinds and lengths already present
+- Links to public repositories, documents or download pages, given as sources or development tools. Links that point directly to keys, procedures or anything listed above are not allowed
 
 If unsure, ask in an issue without pasting the material.
 
@@ -114,6 +116,6 @@ Contributions made with AI are welcome. Parts of this repository were generated 
 
 ## 6. Contact and handling
 
-- For rights concerns, or if something listed in section 2 is present, open an [issue](https://github.com/kuroma6666/exword-dp10-linux/issues). Do not include the material or a link to its location.
-- PRs that contain anything listed in section 2 are closed, not merged. If needed, we ask GitHub to remove it from the history.
+- For rights concerns, or if something listed in section 2 is present, open an [issue](https://github.com/kuroma6666/exword-dp10-linux/issues). Give only the file name or PR number, not the material or a direct link to it.
+- PRs that contain anything listed in section 2 are closed, not merged. If needed, we ask GitHub to remove that content from the history.
 - The owner changes this document by PR. If the two versions differ, the Japanese version takes precedence.
