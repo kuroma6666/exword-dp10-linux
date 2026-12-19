@@ -11,7 +11,7 @@ CASIO EX-word DATAPLUS 10 で、Linux の移植を、アドイン `.d01` から�
   - ボード対応 `mach-dp10` を追加した。
 - rootfs は BusyBox の initramfs である。
 - コードの構成は [CODE.md](CODE.md) にある。
-- 対象は手元の 2 台だけである。
+- DP10 の対象は手元の 2 台だけである。DP5 のプロトタイプは、別に XD-A4850 で確かめた。
 
 ![XD-Y6500 の画面に、Linux の起動ログと dp10# のプロンプトが出ている](docs/spec/images/h1-xd-y6500-linux-console.jpg)
 
@@ -167,6 +167,7 @@ SoC の型番を断定するものではない。
 
 読みたい内容ごとの入口である。
 図の番号と一覧は [docs/linux/design/README.md](docs/linux/design/README.md) にある。
+貢献のしかたと AI の利用の方針は [CONTRIBUTING.md](CONTRIBUTING.md) にある。
 
 ### docs/linux: ローダと Linux
 
@@ -216,9 +217,11 @@ SoC の型番を断定するものではない。
 
 ## 出典とライセンス
 
-本リポジトリの文書が根拠にしたのは、次の 2 つである。
+本リポジトリの文書が根拠にしたのは、次の 3 つである。
 
 - 本機の実機での観測。
+- 本体のソフトウェアの静的な解析と、RAM の像の上での検証。
+  - ダンプと逆アセンブルは、本リポジトリに含めない。
 - 次の公開資料。
   - brijohn の EX-word 向け SDK。
     - [elf2d01](https://github.com/brijohn/elf2d01): `.d01` を作るツール。GPL-2.0。
@@ -239,7 +242,7 @@ SoC の型番を断定するものではない。
 ライセンス:
 
 - 文章・図・写真は、クリエイティブ・コモンズ 表示 4.0 国際（CC BY 4.0）で提供する。
-  - 対象は、`README.md`、`CODE.md`、`third_party/DEPENDENCIES.md`、`third_party/README.md` と、`docs/` 配下である。
+  - 対象は、`README.md`、`CODE.md`、`CONTRIBUTING.md`、`AGENTS.md`、`CLAUDE.md`、`third_party/DEPENDENCIES.md`、`third_party/README.md` と、`docs/` 配下である。
   - 条文の全文は `LICENSE-docs` にある。
 - ローダ、共有ヘッダ、ツール、ビルドの入口は、MIT ライセンスで提供する。
   - 条文は、リポジトリ直下の `LICENSE-MIT` にある。
@@ -275,9 +278,9 @@ SoC の型番を断定するものではない。
 
 ## 対象・範囲・方針
 
-- 対象は手元の 2 台だけである。
+- DP10 の対象は手元の 2 台だけである。DP5 のプロトタイプは、別に XD-A4850 で確かめた。
   - XD-Y6500 は CY761。XD-JTY6030 は CY762。
-  - ここで書く知見は、この 2 台から得た。
+  - DP10 について書く知見は、この 2 台から得た。
   - DATAPLUS 10 の他の機種や個体に当てはまるとは限らない。
   - カーネルの確認の大半は XD-Y6500 の結果である。
   - XD-JTY6030 で確かめたのは次の 3 つである。
@@ -292,17 +295,20 @@ SoC の型番を断定するものではない。
   - 旧世代（DP9）では動かしていない。
   - 試す場合は自己責任である。
 - 本機の動作を解析した。
-  - 解析の手段は、公開資料の確認、実機の画面での観測、特権レジスタの読み出しである。
+  - 解析の手段は、公開資料の確認、実機の画面での観測、特権レジスタの読み出し、本体のソフトウェアの静的な解析、RAM の像の上での検証である。
   - 文書にしたのは、結果と、一般的・宣言的に書ける範囲だけである。
 - 次のものは、配らない。本リポジトリに含めない。
   - 本体のファームウェア・ダンプ・辞書・フォント・本体のファームウェアの画面の画像。
     - 冒頭の写真は、移植した Linux の起動ログを写したものである。
   - 認証の鍵と手順。
   - 本体を書き換える経路の手順。
+  - カーネルのバイナリ。各自でビルドする。
   - ただし、機種・FW 版の照合に使う短い定数は載せる。実機で読んだ事実の数値である。
     - 番地、機種コード、バイト和、日時。
     - OS の入口の先頭 12 バイト。
     - サービス表の先頭 4 語。
+    - ヘッダの形式を見分ける署名の文字列。
+    - DP5 は、版の語と CPU の識別値も載せる。
 - SoC の型番は確定していない。
   - コア ID は SH7734 系と読める。
   - 周辺の配置は SH7734 の公開アドレスと合わない。
@@ -342,7 +348,7 @@ SoC の型番を断定するものではない。
 ## 導入手順は扱わない
 
 - 本リポジトリは、本機への導入手順を扱わない。
-  - 導入手順は、ファイルの置き方・送り方・認証。
+  - 導入手順は、アドインの送り方と認証。
 - 本機の内蔵ストレージやファームウェアを書き換えるコードも含めない。
 - 文書は、起動された後の動作と設計だけを述べる。
   - ローダが `.d01` の ADDIN であること。
@@ -384,14 +390,15 @@ SoC の型番を断定するものではない。
   - The core ID reads as SH7734-family.
   - The peripheral layout does not match the public SH7734 addresses.
 - We analyzed the device.
-  - We do not distribute firmware, dumps, dictionaries, fonts, screen images, authentication keys, or any install procedure.
-  - Findings come from two units only.
+  - Means: public documents, observation on the device, privileged register reads, static analysis of the device software, and checks on a RAM image.
+  - We do not distribute firmware, dumps, dictionaries, fonts, screen images, kernel binaries, authentication keys, or any install procedure.
+  - DP10 findings come from two units only. The DP5 prototype was checked on an XD-A4850, with a loader built before publication. The `dp5ld` built from this repository has not been run on a device.
 - License:
   - Text is CC BY 4.0. See `LICENSE-docs`.
-    - Text is `README.md`, `CODE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
+    - Text is `README.md`, `CODE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
   - Copyright kuroma6666.
   - The loader, shared headers, tools and top-level build entry are MIT. See `LICENSE-MIT`.
-    - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.
+    - These are `loader/`, `loader-dp5/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.
   - `linux/` is GPL-2.0-only. See `LICENSE`.
   - `.gitattributes`, `.gitignore`, `docs/linux/design/render.sh` stay GPL-2.0-only.
   - Quoted third-party material stays under its own licenses.
@@ -400,5 +407,6 @@ SoC の型番を断定するものではない。
   - brijohn's SDK. elf2d01 and buildscripts are build tools. libdataplus is not used.
   - SMB-Chan/DOOM-DP9, as a reference only.
   - The Linux kernel.
+- To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md#contributing).
 - This project is unofficial and unaffiliated with CASIO.
   - Use at your own risk, with no warranty.

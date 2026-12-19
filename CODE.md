@@ -19,7 +19,7 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
 | `include/dp10/` | ローダが共有するヘッダ。メモリマップ、bootinfo と kimg ヘッダ、機種・FW 版を読むだけで確かめる関数の宣言。ローダはステージ 1・ステージ 2・ペイロード。参照は `#include <dp10/boot.h>` の形 | MIT。`LICENSE-MIT` |
 | `tools/` | kimg のヘッダを付ける `mkkimg.py`。画面のフォントの表を字形の絵から作る `gen_font5x7.py` | MIT。`LICENSE-MIT` |
 | 最上位の `Makefile`、`.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` | ビルドの入口、リポジトリの設定、図を作るスクリプト | 最上位の `Makefile` は MIT。`LICENSE-MIT`。ほかは GPL-2.0-only |
-| `README.md`、`CODE.md` | 入口の文書 | CC BY 4.0。`LICENSE-docs` |
+| `README.md`、`CODE.md`、`CONTRIBUTING.md`、`AGENTS.md`、`CLAUDE.md` | 入口の文書、貢献と AI の利用の方針、エージェント向けの指示 | CC BY 4.0。`LICENSE-docs` |
 | `third_party/` | 外部の依存の一覧 `DEPENDENCIES.md`。取得物の版・チェックサム `deps.lock`。写して持つものを置く場所。今は無い | 文章は CC BY 4.0。`DEPENDENCIES.md` と `README.md`。`LICENSE-docs`。`deps.lock` は MIT。`LICENSE-MIT`。この一覧のライセンスは、列挙した第三者のものには及ばない。第三者のものは Linux、Buildroot など |
 | `docs/linux/` | DP5 の移植 `dp5-port.md`、`dp5-keymap.md`、起動プロトコル、ハードウェアのノート、カーネルの読み込み、移植の要約、キーマップ、設計図。設計図は PlantUML と SVG | CC BY 4.0。`LICENSE-docs` |
 | `docs/spec/` | アドインの実行環境、SoC の同定、基板の写真 | CC BY 4.0。`LICENSE-docs` |
@@ -54,9 +54,12 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
   - 照合の表の値は次のとおり。
     - 実機で読んだ番地・機種コード・バイト和・日時。
     - OS の入口の先頭 12 バイト。3 語。DP10 世代かの判定に使う署名。
+    - サービス表の先頭 4 語。
+    - ヘッダの形式を見分ける署名の文字列。
   - これら以外の本体の内容は含まない。
 
 Linux 本体のソースは含めない。
+カーネルのバイナリも配らない。各自でビルドする。
 
 - 外部の依存の版・取得元・sha256・ライセンスは、[`third_party/DEPENDENCIES.md`](third_party/DEPENDENCIES.md) と `third_party/deps.lock` にある。
 - `linux/build.sh` が kernel.org から `linux-6.18.65.tar.xz` を取得し、`patches/` と `overlay/` を当てる。
@@ -117,9 +120,11 @@ Linux 本体のソースは含めない。
   - 実機のダンプ。
   - 起こしたデータは、逆アセンブル、文字列一覧、まとまったバイト列。
   - 例外は、版の表に載せた照合の定数だけ。
-    - 載せた先は `include/dp10/gate.h`、`loader/stage1/ldr_gate.h`、`loader/stage1/dp10_gate.c`。
+    - 載せた先は `include/dp10/gate.h`、`loader/stage1/ldr_gate.h`、`loader/stage1/dp10_gate.c` と、`docs/linux/linux-kernel-load.md` 9 節。
+    - DP5 は `loader-dp5/src/dp5_gate.h` と、同じ値を検査に使う `loader-dp5/scripts/audit_writes.py`。番地、署名、日時と版の語、ディスパッチャの先頭 12 バイト、表の先頭 4 語、CPU の識別値。
 - 認証の鍵と手順、本体を書き換える経路の手順。
-- 実機外の検証用の環境と、実機のダンプを前提にした解析スクリプト。
+- 本体のソフトウェアやダンプを使う、実機外の検証用の環境と解析スクリプト。
+- 貢献を受け取るときの詳しい範囲は、[CONTRIBUTING.md](CONTRIBUTING.md) の 2 節にある。
 
 ## 免責
 
