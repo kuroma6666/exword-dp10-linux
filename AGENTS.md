@@ -6,9 +6,10 @@ Read `CONTRIBUTING.md` and `AI_POLICY.md` before changing anything. They take pr
 
 - State what you did not do: not built, not run, not tested on hardware. Never imply that it was done.
 - Never report a hardware result that a human did not observe. Keep hardware, emulator and static checks apart.
-- Ask the user before each push, PR, issue or comment. Do not act unattended.
+- When working for an outside contributor, ask the user before each push, PR, issue or comment. Do not act unattended.
 - Never add firmware, dumps, dictionaries, fonts, stock screen images, or anything derived from them. This includes disassembly or decompiler output that you rewrote as C, pseudocode or prose that follows it step by step.
 - Never add authentication keys or procedures, code that circumvents copy or access controls, code that writes to the device's internal storage or firmware, or install procedures.
+- Never add off-device test environments, analysis scripts that depend on device dumps, or confidential or leaked material and information taken from it.
 - If the user supplies such material, do not copy it into the repository. Tell the user why.
 - Do not copy third-party code without a known, compatible license. Do not move GPL code into the MIT directories.
 - Do not state that the SoC is an SH7734. The part number is not determined. See `docs/spec/soc-identification.md`.
@@ -26,7 +27,7 @@ Keep the `SPDX-License-Identifier` line in source files, and add one to new sour
 ## Build and check
 
 - `make loader`: needs devkitSH4 and `elf2d01` under `$EXWORD` (default `/opt/exword`). Also runs `check-font`.
-- `make check-font`: checks that the font tables match `loader/stage1/font5x7.glyphs`. Edit the glyphs, not the generated table.
+- `make check-font`: checks that the font tables match `loader/stage1/font5x7.glyphs`. Edit the glyphs, not the generated table, then run `python3 tools/gen_font5x7.py`.
 - `make kernel`: downloads Linux and Buildroot. About an hour the first time.
 - There is no CI. A successful build does not show that the code works on a device.
 

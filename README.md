@@ -381,5 +381,6 @@ SoC の型番を断定するものではない。
   - brijohn's SDK. elf2d01 and buildscripts are build tools. libdataplus is not used.
   - SMB-Chan/DOOM-DP9, as a reference only.
   - The Linux kernel.
+- To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md#contributing) and [AI_POLICY.md](AI_POLICY.md#ai-usage-policy).
 - This project is unofficial and unaffiliated with CASIO.
   - Use at your own risk, with no warranty.

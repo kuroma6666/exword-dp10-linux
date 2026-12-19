@@ -12,7 +12,7 @@ AI を使った貢献を歓迎します。
 2. **読んで、説明できるものを出す。** 提出の前に、人が全部を読んでください。自信の無い点は、そう書いてください。
 3. **確かめたことだけを「確かめた」と書く。** 実機・エミュレータ・静的確認を区別し、ビルドや実行をしていなければ、そう書いてください。AI の推測を実機の結果として書かないでください。
 4. **人の確認なしに投稿させない。** エージェントが自動で Issue・PR・コメントを投稿することは、お断りします。
-5. **含めないものは、AI を通しても含めない。** [CONTRIBUTING.md](CONTRIBUTING.md) の「含めないもの」は、AI に書き直させたもの、要約させたもの、別の言語へ移させたものにも当てはまります。
+5. **含めないものは、AI を通しても含めない。** [CONTRIBUTING.md](CONTRIBUTING.md) の「含めないもの」は、AI に書き直させたものにも当てはまります。別の言語や擬似コードへ移したもの、処理の手順を逐次なぞった文章を含みます。
 6. **権利を確かめる。** AI の出力に第三者のコードや文章が混ざっていないか、確かめてください。出所やライセンスが分からないものは出さないでください。
 
 翻訳に AI を使ったときは、原文も添えてもらえると、意図を確かめやすくなります。
@@ -35,7 +35,7 @@ The person who submits a contribution, not the AI, is responsible for it.
 2. **Submit only what you have read and can explain.** A human must read all of it first. Say where you are unsure.
 3. **Claim only what you verified.** Keep hardware, emulator and static checks apart. If you did not build or run it, say so. Never report an AI's guess as a hardware result.
 4. **No unattended posting.** Agents must not open issues or PRs, or post comments, without human review.
-5. **Excluded material stays excluded.** The list in [CONTRIBUTING.md](CONTRIBUTING.md#what-not-to-include) also covers material that an AI has rewritten, summarized or ported to another language.
+5. **Excluded material stays excluded.** The list in [CONTRIBUTING.md](CONTRIBUTING.md#what-not-to-include) also covers material that an AI has rewritten, including ports to another language or pseudocode and prose that follows the original step by step.
 6. **Check the rights.** Check AI output for third-party code or text. Do not submit anything whose origin or license you cannot identify.
 
 If you used AI to translate, adding your original text helps us confirm what you meant.

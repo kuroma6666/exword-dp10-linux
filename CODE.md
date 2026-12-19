@@ -119,6 +119,7 @@ Linux 本体のソースは含めない。
     - 載せた先は `include/dp10/gate.h`、`loader/stage1/ldr_gate.h`、`loader/stage1/dp10_gate.c`。
 - 認証の鍵と手順、本体を書き換える経路の手順。
 - 実機外の検証用の環境と、実機のダンプを前提にした解析スクリプト。
+- 貢献を受け取るときの詳しい範囲は、[CONTRIBUTING.md](CONTRIBUTING.md) の「含めないもの」にある。
 
 ## 免責
 
