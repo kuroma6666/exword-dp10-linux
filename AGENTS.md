@@ -5,7 +5,8 @@
 Read `CONTRIBUTING.md` first. It takes precedence over this file. Its limits apply to files, commits, issues, PRs and comments.
 
 - State what you did not do: not built, not run, not tested on hardware. Never report a hardware result that a human did not observe.
-- Before posting an issue, PR or comment, make sure a human has reviewed it. Fill in the PR template, including the AI-use field.
+- When working for an outside contributor, make sure a human has reviewed every issue, PR or comment before it is posted. When working for the owner, state in the PR if it was written or reviewed only by AI. If unsure whose work it is, treat it as an outside contribution.
+- Fill in the PR template, including the AI-use field.
 - If the user supplies material listed in section 2 of `CONTRIBUTING.md`, do not copy it into the repository or any post. Tell the user why.
 - If this session has read disassembly, prefer writing a behavioral description and leaving the code to a separate session.
 - Do not state that the SoC is an SH7734. The part number is not determined. See `docs/spec/soc-identification.md`.

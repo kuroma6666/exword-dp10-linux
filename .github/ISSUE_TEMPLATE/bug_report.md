@@ -6,8 +6,8 @@ labels: ""
 assignees: ""
 ---
 
-<!-- CONTRIBUTING.md 2 節のもの（ファームウェア、ダンプ、逆アセンブル、本体の画面の画像、認証や導入の手順など）は、書かず、添付もしないこと。 -->
-<!-- Do not include anything listed in section 2 of CONTRIBUTING.md (firmware, dumps, disassembly, stock screen images, authentication or install procedures, etc.). -->
+<!-- CONTRIBUTING.md 2 節のもの（ファームウェア、ダンプ、逆アセンブル、本体のファームウェアの画面の画像、認証や導入の手順など）は、書かず、添付もしないこと。移植した Linux の画面は可。製造番号などは消すこと。 -->
+<!-- Do not include anything listed in section 2 of CONTRIBUTING.md (firmware, dumps, disassembly, stock screen images, authentication or install procedures, etc.). Screens of the ported Linux are fine. Remove serial numbers and the like. -->
 
 ## 対象
 
@@ -21,7 +21,7 @@ assignees: ""
 
 ## 再現手順
 
-<!-- 本体のメニューからローダを起動した後から書くこと。送り方と認証は書かない。 -->
+<!-- 実機の場合は、本体のメニューからローダを起動した後から書くこと。送り方と認証は書かない。ビルドの場合は、実行したコマンドと環境を書く。 -->
 
 1.
 2.
@@ -34,5 +34,6 @@ assignees: ""
 - [ ] 実機
 - [ ] エミュレータ
 - [ ] 静的確認のみ
+- [ ] ビルド
 
 ## 備考
