@@ -232,6 +232,10 @@ SoC の型番を断定するものではない。
 - `linux/` は、GPL-2.0-only で提供する。
   - 条文は、リポジトリ直下の `LICENSE`（GNU GPL v2 の本文）にある。
   - Linux カーネルに組み込むボード対応、ドライバ、パッチ、`linux/build.sh`、設定である。
+- `uboot/` は、ファイルの種類で分かれる。
+  - `uboot/patches/` は GPL-2.0-or-later。U-Boot への差分である。
+  - スクリプト（`.sh`、`.py`）は MIT。
+  - `uboot/README.md` は CC BY 4.0。
 - `.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` は、GPL-2.0-only のままにする。
   - `third_party/` の一覧のライセンスは、列挙した第三者のものには及ばない。
     - 第三者のものは、Linux、Buildroot など。
@@ -283,7 +287,7 @@ SoC の型番を断定するものではない。
     - 冒頭の写真は、移植した Linux の起動ログを写したものである。
   - 認証の鍵と手順。
   - 本体を書き換える経路の手順。
-  - カーネルのバイナリ。各自でビルドする。
+  - カーネルと U-Boot のバイナリ。各自でビルドする。
   - ただし、機種・FW 版の照合に使う短い定数は載せる。実機で読んだ事実の数値である。
     - 番地、機種コード、バイト和、日時。
     - OS の入口の先頭 12 バイト。
@@ -371,7 +375,7 @@ SoC の型番を断定するものではない。
   - The peripheral layout does not match the public SH7734 addresses.
 - We analyzed the device.
   - Means: public documents, observation on the device, privileged register reads, static analysis of the device software, and checks on a RAM image.
-  - We do not distribute firmware, dumps, dictionaries, fonts, screen images, kernel binaries, authentication keys, or any install procedure.
+  - We do not distribute firmware, dumps, dictionaries, fonts, screen images, kernel or U-Boot binaries, authentication keys, or any install procedure.
   - Findings come from two units only.
 - License:
   - Text is CC BY 4.0. See `LICENSE-docs`.
@@ -380,6 +384,7 @@ SoC の型番を断定するものではない。
   - The loader, shared headers, tools and top-level build entry are MIT. See `LICENSE-MIT`.
     - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.
   - `linux/` is GPL-2.0-only. See `LICENSE`.
+  - In `uboot/`, `patches/` is GPL-2.0-or-later, the scripts are MIT, and `README.md` is CC BY 4.0.
   - `.gitattributes`, `.gitignore`, `docs/linux/design/render.sh` stay GPL-2.0-only.
   - Quoted third-party material stays under its own licenses.
   - Logos and markings visible in the photos belong to their respective owners.
