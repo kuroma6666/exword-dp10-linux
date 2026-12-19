@@ -11,7 +11,7 @@ CASIO EX-word DATAPLUS 10 で、Linux の移植を、アドイン `.d01` から�
   - ボード対応 `mach-dp10` を追加した。
 - rootfs は BusyBox の initramfs である。
 - コードの構成は [CODE.md](CODE.md) にある。
-- 対象は手元の 2 台だけである。
+- DP10 の対象は手元の 2 台だけである。DP5 のプロトタイプは、別に XD-A4850 で確かめた。
 
 ![XD-Y6500 の画面に、Linux の起動ログと dp10# のプロンプトが出ている](docs/spec/images/h1-xd-y6500-linux-console.jpg)
 
@@ -278,9 +278,9 @@ SoC の型番を断定するものではない。
 
 ## 対象・範囲・方針
 
-- 対象は手元の 2 台だけである。
+- DP10 の対象は手元の 2 台だけである。DP5 のプロトタイプは、別に XD-A4850 で確かめた。
   - XD-Y6500 は CY761。XD-JTY6030 は CY762。
-  - ここで書く知見は、この 2 台から得た。
+  - DP10 について書く知見は、この 2 台から得た。
   - DATAPLUS 10 の他の機種や個体に当てはまるとは限らない。
   - カーネルの確認の大半は XD-Y6500 の結果である。
   - XD-JTY6030 で確かめたのは次の 3 つである。
@@ -392,7 +392,7 @@ SoC の型番を断定するものではない。
 - We analyzed the device.
   - Means: public documents, observation on the device, privileged register reads, static analysis of the device software, and checks on a RAM image.
   - We do not distribute firmware, dumps, dictionaries, fonts, screen images, kernel binaries, authentication keys, or any install procedure.
-  - DP10 findings come from two units only. The DP5 prototype was checked on an XD-A4850.
+  - DP10 findings come from two units only. The DP5 prototype was checked on an XD-A4850, with a loader built before publication. The `dp5ld` built from this repository has not been run on a device.
 - License:
   - Text is CC BY 4.0. See `LICENSE-docs`.
     - Text is `README.md`, `CODE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
