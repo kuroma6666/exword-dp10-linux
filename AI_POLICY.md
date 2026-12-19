@@ -17,6 +17,8 @@ AI を使った貢献を歓迎します。
 
 翻訳に AI を使ったときは、原文も添えてもらえると、意図を確かめやすくなります。
 
+逆アセンブルなどの解析を基にコードを書くときは、[CONTRIBUTING.md](CONTRIBUTING.md) の「解析を基にしたコード」に従って、セッションを分けてください。
+
 ## 適用範囲
 
 - 外部からの貢献に適用します。
@@ -39,6 +41,8 @@ The person who submits a contribution, not the AI, is responsible for it.
 6. **Check the rights.** Check AI output for third-party code or text. Do not submit anything whose origin or license you cannot identify.
 
 If you used AI to translate, adding your original text helps us confirm what you meant.
+
+If you write code based on disassembly or similar analysis, use separate sessions as described in [CONTRIBUTING.md](CONTRIBUTING.md#code-based-on-analysis).
 
 This policy applies to outside contributions. The owner's own AI use, and what a human has and has not reviewed, is described in [CODE.md](CODE.md). Not every file has been read in full by a human. Issues and PRs that do not follow this policy may be closed.
 

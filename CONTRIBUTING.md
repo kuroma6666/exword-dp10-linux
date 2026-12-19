@@ -35,6 +35,19 @@ AI を使うときは、[AI の利用方針](AI_POLICY.md) も読んでくださ
 迷うときは、中身を貼らずに Issue で聞いてください。
 誤って入れたときは、すぐに Issue で知らせてください。中身も、その場所への直接のリンクも書かないでください。後の commit で消しても、履歴に残るためです。
 
+## 解析を基にしたコード
+
+この節は、この決まりを入れた後に受け取る貢献に適用します。
+
+- ハードウェアや本体の動作に関わるコードは、何を根拠に書いたかを PR に書いてください。
+  - 公開資料、実機やエミュレータでの観察、静的な解析（逆アセンブルなど）の別を書きます。
+- 逆アセンブルや逆コンパイルの結果を読んで分かったことをコードにするときは、読む人と書く人を分けてください。
+  1. 読んだ側は、動作と仕様だけを自分の言葉で文章にします。処理の手順は書き写しません。
+  2. 書く側は、その文章と公開資料だけを見て書きます。
+  - AI を使うときは、セッションを分けます。書く側のセッションから、逆アセンブルと、読んだ側の会話の記録を見られないようにしてください。
+  - 仕様の文章は PR に付けてください。逆アセンブルは付けないでください。
+- 公開資料か、入出力の観察だけを根拠にしたコードは、分けなくてかまいません。観察の方法を、ほかの人が試せるように書いてください。
+
 ## ライセンスと権利
 
 - 貢献は、変更するファイルと同じライセンスで提供されるものとします。
@@ -74,8 +87,20 @@ Code you wrote yourself is fine. So are behavior and specifications learned by o
 If unsure, ask in an issue without pasting the material.
 If you include something by mistake, open an issue right away, without pasting it again or linking directly to it: deleting it in a later commit leaves it in the history.
 
+## Code based on analysis
+
+This section applies to contributions received after this rule was added.
+
+- For code that depends on hardware or device behavior, state in the PR what it is based on: public documents, observation on a device or emulator, or static analysis such as disassembly.
+- To turn something learned from disassembly or decompiler output into code, separate the reader from the writer.
+  1. The reader describes only the behavior and specification, in their own words, without transcribing the processing steps.
+  2. The writer works only from that description and public documents.
+  - With AI, use separate sessions. The writing session must not have access to the disassembly or to the reading session's conversation log.
+  - Attach the description to the PR. Do not attach the disassembly.
+- Code based only on public documents or on observing inputs and outputs needs no such separation. Describe how you observed it so that others can repeat it.
+
 ## License and rights
 
 - Contributions are provided under the license of the files they change: `linux/` is GPL-2.0-only; `loader/`, `include/` and `tools/` are MIT; `docs/` and the top-level documents are CC BY 4.0. The README has the exact scope.
 - Make sure you have the right to provide your contribution under that license.
-- State the origin and license of any third-party material. Do not copy material that has no license, even if it is public. Do not copy GPL code, including Linux or Buildroot code, into the MIT directories.
+- State the origin and license of any third-party material in the PR. Do not copy material that has no license, even if it is public. Do not copy GPL code, including Linux or Buildroot code, into the MIT directories.
