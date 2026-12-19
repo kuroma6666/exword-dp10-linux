@@ -1,47 +1,21 @@
-## 変更内容
+## 変更内容 / Changes
 
-<!-- 何を、なぜ変えるか。 -->
+<!-- 何を、なぜ変えるか。What and why. 誤字の修正なら、以下は消してかまいません。Delete the rest for typo fixes. -->
 
-## 対象
+## 確認したこと / Verification
 
-- 機種:
-- ファームウェア識別子:
-- 対象ブランチ／範囲:
+<!-- 実機・エミュレータ・静的確認の別、機種と FW 版、未確認のこと。Hardware, emulator or static; model and firmware; what is untested. -->
 
-## 確認したこと
+## コードの根拠 / Basis of the code
 
-<!-- 実機、エミュレータ、静的確認の別を明記する。確認していないことは「未確認」と書く。 -->
+<!-- 公開資料、観察、静的な解析の別。Public documents, observation or static analysis. -->
 
-- [ ] 実機で確認した
-- [ ] エミュレータで確認した
-- [ ] 静的確認のみ
-- [ ] 未確認
+## AI の利用と第三者の出典 / AI use and third-party sources
 
-確認の内容:
+<!-- AI の道具と範囲、第三者のものの出所とライセンス。無ければ「なし」。AI tool and extent; origin and license of third-party material; or "none". -->
 
-コードの根拠（公開資料、実機やエミュレータでの観察、静的な解析の別。コードの変更が無ければ「なし」）:
+## 確認 / Checklist
 
-## 含めていないもの
-
-- [ ] 本体のファームウェア、ダンプ、辞書データ、フォントを含まない
-- [ ] 本体のファームウェアの画面の画像を含まない（移植した Linux の画面は可）
-- [ ] 上の 2 つから起こしたデータ（逆アセンブル、文字列一覧、まとまったバイト列）を含まない
-  - 人や AI が書き直したものも含まない
-  - 機種・FW 版の照合に使う短い定数は除く
-- [ ] 実機外の検証用の環境と、実機のダンプを前提にした解析スクリプトを含まない
-- [ ] 認証の鍵と手順、コピーや利用を制限する仕組みを回避するコードと手順を含まない
-- [ ] 秘密保持の約束がある資料、流出した内部資料と、そこから得た情報を含まない
-- [ ] 本体の内蔵ストレージやファームウェアを書き換えるコードと手順を含まない
-- [ ] 導入手順を含まない
-- [ ] ビルド済みのカーネルのバイナリを含まない
-
-## AI の利用
-
-<!-- 使った道具と範囲を書く。使っていなければ「なし」。誤字の修正と翻訳だけなら不要。方針は AI_POLICY.md にある。 -->
-
-- 使った道具と範囲:
-- [ ] 提出する内容を人が全部読み、説明できる（外部からの貢献の場合）
-
-## ライセンスと出典
-
-<!-- 追加したコード・文書・図の出典とライセンス。第三者の資料を引用した場合はその旨を書く。 -->
+- [ ] [CONTRIBUTING.md](https://github.com/kuroma6666/exword-dp10-linux/blob/main/CONTRIBUTING.md) 2 節のものを含まない / Contains nothing listed in section 2
+- [ ] このライセンスで提供する権利がある / I have the right to provide this under the repository's license
+- [ ] 人が全部読み、説明できる / A human has read all of it and can explain it
