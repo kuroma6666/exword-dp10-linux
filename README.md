@@ -234,6 +234,7 @@ SoC の型番を断定するものではない。
   - Linux カーネルに組み込むボード対応、ドライバ、パッチ、`linux/build.sh`、設定である。
 - `uboot/` は、ファイルの種類で分かれる。
   - `uboot/patches/` は GPL-2.0-or-later。U-Boot への差分である。
+    - 例外は、`0002-board-dp10.patch` が作る `arch/sh/dts/dp10.dts`。GPL-2.0-only。
   - スクリプト（`.sh`、`.py`）は MIT。
   - `uboot/README.md` は CC BY 4.0。
 - `.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` は、GPL-2.0-only のままにする。
@@ -384,7 +385,7 @@ SoC の型番を断定するものではない。
   - The loader, shared headers, tools and top-level build entry are MIT. See `LICENSE-MIT`.
     - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.
   - `linux/` is GPL-2.0-only. See `LICENSE`.
-  - In `uboot/`, `patches/` is GPL-2.0-or-later, the scripts are MIT, and `README.md` is CC BY 4.0.
+  - In `uboot/`, `patches/` is GPL-2.0-or-later except `arch/sh/dts/dp10.dts` (created by `0002-board-dp10.patch`), which is GPL-2.0-only; the scripts are MIT, and `README.md` is CC BY 4.0.
   - `.gitattributes`, `.gitignore`, `docs/linux/design/render.sh` stay GPL-2.0-only.
   - Quoted third-party material stays under its own licenses.
   - Logos and markings visible in the photos belong to their respective owners.

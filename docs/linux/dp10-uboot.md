@@ -141,5 +141,6 @@ bash uboot/qemu_r2d.sh   # 段 1。qemu-system-sh4eb が要る
 - U-Boot は GPL-2.0-or-later である。
   - upstream は <https://source.denx.de/u-boot/u-boot.git>。基にした commit は `ddb50d58ee013903c11cb9a8f066cfe0b845b842`（v2027.01-rc4）。
   - 本リポジトリに置くのは `uboot/patches/` の差分だけである。差分は U-Boot と同じ GPL-2.0-or-later とする。
+    - 例外は、`patches/0002-board-dp10.patch` が作る `arch/sh/dts/dp10.dts`。GPL-2.0-only である。
 - `uboot/` のスクリプトは MIT である。
 - 一覧は [third_party/DEPENDENCIES.md](../../third_party/DEPENDENCIES.md)。
