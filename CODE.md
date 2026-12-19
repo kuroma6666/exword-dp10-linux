@@ -83,7 +83,11 @@ Linux 本体のソースは含めない。
   - `make kernel`: Linux カーネル。`linux/build.sh`。
     - 初回は Buildroot の toolchain を作るので 1 時間前後。
     - `make kimg` は kimg `$(LX)/out/dp10.kimg` を作る。
-  - `make all`: `loader` と `kimg`。
+  - `make loader-dp5`: DP5 のローダ `dp5ld` の `.d01` を `$(O)/loader-dp5` に作る。
+    - `make check-dp5` で、ホスト試験と書込み監査をする。
+  - `make kernel-dp5`: DP5 用の Linux カーネル。zImage は `$(LX)/out-dp5/zImage`。
+    - 詳細は [docs/linux/dp5-port.md](docs/linux/dp5-port.md)。
+  - `make all`: `loader` と `kimg`。DP5 のものは含めない。
   - `make clean`: ローダとカーネルの成果物を消す。
   - `make distclean`: `$(O)` 全体を消す。
 - 環境変数:
