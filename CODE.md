@@ -121,6 +121,7 @@ Linux 本体のソースは含めない。
   - 起こしたデータは、逆アセンブル、文字列一覧、まとまったバイト列。
   - 例外は、版の表に載せた照合の定数だけ。
     - 載せた先は `include/dp10/gate.h`、`loader/stage1/ldr_gate.h`、`loader/stage1/dp10_gate.c` と、`docs/linux/linux-kernel-load.md` 9 節。
+    - DP5 は `loader-dp5/src/dp5_gate.h`。番地、署名、日時と版の語、ディスパッチャの先頭 12 バイト、表の先頭 4 語、CPU の識別値。
 - 認証の鍵と手順、本体を書き換える経路の手順。
 - 本体のソフトウェアやダンプを使う、実機外の検証用の環境と解析スクリプト。
 - 貢献を受け取るときの詳しい範囲は、[CONTRIBUTING.md](CONTRIBUTING.md) の 2 節にある。
