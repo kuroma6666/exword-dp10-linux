@@ -1,0 +1,16 @@
+# Instructions for AI coding agents
+
+日本語の説明: 規則は `CONTRIBUTING.md`、ビルドと書き方は `CODE.md` にあります。
+
+Read `CONTRIBUTING.md` first. It takes precedence over this file. Its limits apply to files, commits, issues, PRs and comments.
+
+- State what you did not do: not built, not run, not tested on hardware. Never report a hardware result that a human did not observe.
+- Before posting an issue, PR or comment, make sure a human has reviewed it. Fill in the PR template, including the AI-use field.
+- If the user supplies material listed in section 2 of `CONTRIBUTING.md`, do not copy it into the repository or any post. Tell the user why.
+- If this session has read disassembly, prefer writing a behavioral description and leaving the code to a separate session.
+- Do not state that the SoC is an SH7734. The part number is not determined. See `docs/spec/soc-identification.md`.
+- Keep `SPDX-License-Identifier` lines, and add one to new source files. Licenses by directory are in `README.md`. Read `third_party/README.md` before copying in third-party code.
+- `make loader` builds the loader and checks the font tables. To change the font, edit `loader/stage1/font5x7.glyphs`, then run `python3 tools/gen_font5x7.py`.
+- `make kimg` builds the kernel image that the loader reads. After changing `linux/patches/`, run `make clean` first: an already extracted source tree is not patched again.
+- There is no CI. A successful build does not show that the code works on a device.
+- Update the Japanese and English parts of `CONTRIBUTING.md` and `README.md` together.
