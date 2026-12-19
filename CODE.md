@@ -15,11 +15,11 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
 |---|---|---|
 | `linux/` | Linux 6.18.65 向けの SH-4A ボード `mach-dp10`、Buildroot の設定、カーネルの設定の差分、ビルドスクリプト。`overlay/` は追加ファイル。`patches/` は Kconfig と Makefile の差分 | GPL-2.0-only。`LICENSE` |
 | `loader/` | アドインのローダ。`stage1/` はステージ 1、`stage2/` はステージ 2、`payload/` はカーネル起動のペイロード。変種は下に書く | MIT。`LICENSE-MIT` |
-| `uboot/` | U-Boot を `dp10ldh` の後ろで動かすための、ボード定義などの patch、ビルドスクリプト、kimg の本体を作る `mkubbody.py`、QEMU での確認スクリプト。U-Boot の本体は含めず、upstream の commit を取得して patch を当てる。実機では未確認 | patch は GPL-2.0-or-later。スクリプトは MIT。`LICENSE-MIT` |
+| `uboot/` | U-Boot を `dp10ldh` の後ろで動かすための、ボード定義などの patch、ビルドスクリプト、kimg の本体を作る `mkubbody.py`、QEMU での確認スクリプト。U-Boot の本体は含めず、upstream の commit を取得して patch を当てる。実機では未確認 | patch は GPL-2.0-or-later。0002 が作る `arch/sh/dts/dp10.dts` だけは GPL-2.0-only。スクリプトは MIT。`LICENSE-MIT` |
 | `include/dp10/` | ローダが共有するヘッダ。メモリマップ、bootinfo と kimg ヘッダ、機種・FW 版を読むだけで確かめる関数の宣言。ローダはステージ 1・ステージ 2・ペイロード。参照は `#include <dp10/boot.h>` の形 | MIT。`LICENSE-MIT` |
 | `tools/` | kimg のヘッダを付ける `mkkimg.py`。画面のフォントの表を字形の絵から作る `gen_font5x7.py` | MIT。`LICENSE-MIT` |
 | 最上位の `Makefile`、`.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` | ビルドの入口、リポジトリの設定、図を作るスクリプト | 最上位の `Makefile` は MIT。`LICENSE-MIT`。ほかは GPL-2.0-only |
-| `README.md`、`CODE.md` | 入口の文書 | CC BY 4.0。`LICENSE-docs` |
+| `README.md`、`CODE.md`、`CONTRIBUTING.md`、`AGENTS.md`、`CLAUDE.md` | 入口の文書、貢献と AI の利用の方針、エージェント向けの指示 | CC BY 4.0。`LICENSE-docs` |
 | `third_party/` | 外部の依存の一覧 `DEPENDENCIES.md`。取得物の版・チェックサム `deps.lock`。写して持つものを置く場所。今は無い | 文章は CC BY 4.0。`DEPENDENCIES.md` と `README.md`。`LICENSE-docs`。`deps.lock` は MIT。`LICENSE-MIT`。この一覧のライセンスは、列挙した第三者のものには及ばない。第三者のものは Linux、Buildroot など |
 | `docs/linux/` | 起動プロトコル、ハードウェアのノート、カーネルの読み込み、移植の要約、キーマップ、U-Boot の構成、設計図。設計図は PlantUML と SVG | CC BY 4.0。`LICENSE-docs` |
 | `docs/spec/` | アドインの実行環境、SoC の同定、基板の写真 | CC BY 4.0。`LICENSE-docs` |
@@ -54,9 +54,12 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
   - 照合の表の値は次のとおり。
     - 実機で読んだ番地・機種コード・バイト和・日時。
     - OS の入口の先頭 12 バイト。3 語。DP10 世代かの判定に使う署名。
+    - サービス表の先頭 4 語。
+    - ヘッダの形式を見分ける署名の文字列。
   - これら以外の本体の内容は含まない。
 
 Linux 本体と U-Boot のソースは含めない。U-Boot は `uboot/patches/` の差分だけを置く。
+カーネルと U-Boot のバイナリも配らない。各自でビルドする。
 
 - 外部の依存の版・取得元・sha256・ライセンスは、[`third_party/DEPENDENCIES.md`](third_party/DEPENDENCIES.md) と `third_party/deps.lock` にある。
 - `linux/build.sh` が kernel.org から `linux-6.18.65.tar.xz` を取得し、`patches/` と `overlay/` を当てる。
@@ -119,9 +122,10 @@ Linux 本体と U-Boot のソースは含めない。U-Boot は `uboot/patches/`
   - 実機のダンプ。
   - 起こしたデータは、逆アセンブル、文字列一覧、まとまったバイト列。
   - 例外は、版の表に載せた照合の定数だけ。
-    - 載せた先は `include/dp10/gate.h`、`loader/stage1/ldr_gate.h`、`loader/stage1/dp10_gate.c`。
+    - 載せた先は `include/dp10/gate.h`、`loader/stage1/ldr_gate.h`、`loader/stage1/dp10_gate.c` と、`docs/linux/linux-kernel-load.md` 9 節。
 - 認証の鍵と手順、本体を書き換える経路の手順。
-- 実機外の検証用の環境と、実機のダンプを前提にした解析スクリプト。
+- 本体のソフトウェアやダンプを使う、実機外の検証用の環境と解析スクリプト。
+- 貢献を受け取るときの詳しい範囲は、[CONTRIBUTING.md](CONTRIBUTING.md) の 2 節にある。
 
 ## 免責
 

@@ -28,7 +28,8 @@
 - U-Boot には、`uboot/patches/` の 0001 と 0002 を当てる。
   - 0003 は QEMU の確認用で、`uboot/qemu_r2d.sh` だけが当てる。
   - これらは本リポジトリのソースで、U-Boot と同じ GPL-2.0-or-later。
-  - `build/uboot/` に作る u-boot.bin は GPL-2.0-or-later で、配るときはソースの提供が要る。
+  - 例外は、`uboot/patches/0002-board-dp10.patch` が作る `arch/sh/dts/dp10.dts`。GPL-2.0-only。
+  - `build/uboot/` に作る u-boot.bin は、GPL-2.0-only の `dp10.dts` を含むので GPL-2.0-only として扱う。配るときはソースの提供が要る。
 - Buildroot は、次を作るだけに使う。
   - toolchain。sh4aeb + musl、静的リンク。
   - initramfs の rootfs。BusyBox。

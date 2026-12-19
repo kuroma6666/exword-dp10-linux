@@ -13,7 +13,7 @@ OS → dp10ldh → kboot → U-Boot（0x0C400000）→ bootm → Linux（0x0C001
 | ファイル | 内容 | ライセンス |
 |---|---|---|
 | `patches/0001-sh-big-endian-and-skip-relocate.patch` | SH をビッグエンディアンで動かす汎用の修正と、SKIP_RELOCATE で `board_init_r` へ進む修正 | GPL-2.0-or-later |
-| `patches/0002-board-dp10.patch` | DP10 のボード。`board/casio/dp10`、defconfig、DTS、タイマ A44D ch5、固定の RAM 量 | GPL-2.0-or-later |
+| `patches/0002-board-dp10.patch` | DP10 のボード。`board/casio/dp10`、defconfig、DTS、タイマ A44D ch5、固定の RAM 量 | GPL-2.0-or-later。`arch/sh/dts/dp10.dts` だけは GPL-2.0-only |
 | `patches/0003-r2dplus-big-endian-for-qemu.patch` | QEMU の r2d での段 1 用。DP10 のビルドには使わない | GPL-2.0-or-later |
 | `build.sh` | U-Boot のビルドと kimg の作成 | MIT |
 | `gen_font_header.py` | `loader/stage1/font5x7.c` から U-Boot 用のフォントのヘッダを作る | MIT |
