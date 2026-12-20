@@ -4,7 +4,6 @@
    書いた内容を古い写しが潰さない。 */
 #include <dp10/boot.h>
 
-#define ZERO_PAGE_BYTES 0x1000
 #define BOOT_PARAMS_COMMAND_LINE_OFFSET 0x100 /* arch/sh/include/asm/setup.h の COMMAND_LINE。root と initrd は使わない(initramfs はカーネルに内蔵) */
 #define COMMAND_LINE_MAX_CHARS 255
 
@@ -30,13 +29,13 @@ int main(struct bootinfo *bi) {
     if (bi->zero_page) {
         volatile u32 *zero_page = p2_word_ptr(bi->zero_page);
         zero_page_bytes = (volatile u8 *)zero_page;
-        for (i = 0; i < ZERO_PAGE_BYTES / 4; i++) zero_page[i] = 0;
+        for (i = 0; i < KIMG_ZERO_PAGE_BYTES / 4; i++) zero_page[i] = 0;
         for (i = 0; i < COMMAND_LINE_MAX_CHARS && cmd[i]; i++) zero_page_bytes[BOOT_PARAMS_COMMAND_LINE_OFFSET + i] = (u8)cmd[i];
         zero_page_bytes[BOOT_PARAMS_COMMAND_LINE_OFFSET + i] = 0;
     }
 
     discard_cache_range(p1_addr(bi->kernel_dst), bi->kernel_size);
-    if (bi->zero_page) discard_cache_range(p1_addr(bi->zero_page), ZERO_PAGE_BYTES);
+    if (bi->zero_page) discard_cache_range(p1_addr(bi->zero_page), KIMG_ZERO_PAGE_BYTES);
     __asm__ volatile("synco" : : : "memory");
 
     {

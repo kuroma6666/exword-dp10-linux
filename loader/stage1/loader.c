@@ -24,8 +24,7 @@ static void copy_to_p2(u32 dst_p2, const u8 *src, u32 n) {
 #endif
 
 #ifdef LOADER_KERNEL
-#define KERNEL_FLUSH_AREA_P1 P1_ADDR(RAM_PHYS)
-#define KERNEL_FLUSH_AREA_BYTES 0x00800000u
+/* 追い出す範囲の定数は include/dp10/addrs.h(kimg ヘッダの検査と共有) */
 #define KERNEL_FLUSH_AREA_LINES (KERNEL_FLUSH_AREA_BYTES / CACHE_LINE_BYTES)
 
 static u32 staged_kimg_field(u32 offset) { return mmio_read32(KIMG_STAGING_P2 + offset); }
