@@ -9,14 +9,16 @@
 # option boots exactly as before.
 [ -d /sys/class/udc ] || exit 0
 [ -n "$(ls /sys/class/udc 2>/dev/null)" ] || exit 0
-# Runs in the background so boot is not delayed when no cable is in.
+# usb0 appears when g_ether binds to the controller, with or without a cable,
+# so it does not show that a host is connected. The wait is in the background
+# so that a failed bind does not delay boot.
 (
 	for i in $(seq 1 30); do
 		[ -e /sys/class/net/usb0 ] && break
 		sleep 1
 	done
 	[ -e /sys/class/net/usb0 ] || exit 0
-	ifconfig usb0 192.168.7.2 netmask 255.255.255.0 up
+	ifconfig usb0 192.168.7.2 netmask 255.255.255.0 up || exit 0
 	route add default gw 192.168.7.1 2>/dev/null
 	echo "nameserver 192.168.7.1" > /etc/resolv.conf
 	echo "usb0: 192.168.7.2 (USB host at 192.168.7.1)"
