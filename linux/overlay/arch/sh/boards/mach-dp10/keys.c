@@ -70,6 +70,8 @@ struct dp10_keys {
 	struct timer_list poll;
 	unsigned short keymap[KY_IDS];
 	unsigned short reported_code[KY_IDS];
+	/* holders per code: KEY_SPACE is on two keys and in the symbol layer */
+	u8 code_holders[KEY_CNT];
 	u16 prev_words[KY_WORDS];
 	bool symbol_held;
 };
@@ -106,7 +108,18 @@ static void dp10_key_change(struct dp10_keys *dk, unsigned int id, bool pressed)
 			dk->symbol_held = false;
 	}
 	input_event(dk->input, EV_MSC, MSC_SCAN, id);
-	input_report_key(dk->input, code, pressed);
+	/*
+	 * Report a code only on its first holder's press and its last holder's
+	 * release, so releasing one KEY_SPACE key does not report a release
+	 * while another still holds the code. The input core drops a repeated
+	 * press, but a release would pass and also stop auto-repeat.
+	 */
+	if (pressed) {
+		if (dk->code_holders[code]++ == 0)
+			input_report_key(dk->input, code, true);
+	} else if (--dk->code_holders[code] == 0) {
+		input_report_key(dk->input, code, false);
+	}
 }
 
 static void dp10_keys_scan(struct dp10_keys *dk, const u16 *now)
