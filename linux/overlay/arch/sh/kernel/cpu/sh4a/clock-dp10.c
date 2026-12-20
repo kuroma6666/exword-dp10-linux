@@ -20,8 +20,27 @@ static struct clk dp10_cpu_clk = {
 	.rate = DP10_CPU_CLK_HZ_PLACEHOLDER,
 };
 
+#ifdef CONFIG_SH_DP10_USB_ETH
+/*
+ * USB function clock, only for the experimental opt-in USB gadget
+ * (CONFIG_SH_DP10_USB_ETH). r8a66597_udc looks up "usb0" for an on-chip
+ * controller and refuses to probe without it. The rate is a placeholder
+ * like the CPU one: the CPG is left as the firmware set it, so whether
+ * the USB clock is actually running on the real device is unconfirmed.
+ * Registering this clock writes no hardware register.
+ */
+#define DP10_USB_CLK_HZ_PLACEHOLDER	48000000UL
+
+static struct clk dp10_usb_clk = {
+	.rate = DP10_USB_CLK_HZ_PLACEHOLDER,
+};
+#endif
+
 static struct clk_lookup lookups[] = {
 	CLKDEV_CON_ID("cpu_clk", &dp10_cpu_clk),
+#ifdef CONFIG_SH_DP10_USB_ETH
+	CLKDEV_CON_ID("usb0", &dp10_usb_clk),
+#endif
 };
 
 int __init arch_clk_init(void)
@@ -30,6 +49,11 @@ int __init arch_clk_init(void)
 
 	if (ret)
 		return ret;
+#ifdef CONFIG_SH_DP10_USB_ETH
+	ret = clk_register(&dp10_usb_clk);
+	if (ret)
+		return ret;
+#endif
 	clkdev_add_table(lookups, ARRAY_SIZE(lookups));
 	return 0;
 }

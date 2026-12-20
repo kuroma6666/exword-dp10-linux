@@ -17,6 +17,9 @@ enum {
 	IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7,
 	TMR0, TMR1, TMR2, TMR3, TMR4,
 	KEY, LCDC, RTC_PRI,
+#ifdef CONFIG_SH_DP10_USB_ETH
+	USB,
+#endif
 };
 
 static struct intc_vect vectors[] __initdata = {
@@ -33,6 +36,13 @@ static struct intc_vect vectors[] __initdata = {
 	INTC_VECT(TMR1, 0xc20),
 	INTC_VECT(TMR2, 0xc40),
 	INTC_VECT(TMR4, 0xd00),
+#ifdef CONFIG_SH_DP10_USB_ETH
+	/* USB function: SH7724 USB0 assignment, not confirmed on the
+	 * real device. Only described for the experimental opt-in
+	 * USB gadget, so the INTC registers for it are not touched
+	 * when the option is off. */
+	INTC_VECT(USB, 0xa20),
+#endif
 };
 
 static struct intc_mask_reg mask_registers[] __initdata = {
@@ -44,6 +54,10 @@ static struct intc_mask_reg mask_registers[] __initdata = {
 	  { 0, 0, 0, TMR4, TMR0, 0, 0, 0 } },
 	{ 0xa40800a0, 0xa40800e0, 8, /* IMR8 / IMCR8 */
 	  { 0, 0, LCDC, 0, 0, 0, 0, 0 } },
+#ifdef CONFIG_SH_DP10_USB_ETH
+	{ 0xa40800a4, 0xa40800e4, 8, /* IMR9 / IMCR9 */
+	  { 0, 0, 0, 0, 0, 0, USB, 0 } },
+#endif
 	{ 0xa40800a8, 0xa40800e8, 8, /* IMR10 / IMCR10 */
 	  { 0, 0, 0, 0, 0, 0, RTC_PRI, 0 } },
 	{ 0xa4140044, 0xa4140064, 8, /* INTMSK00 / INTMSKCLR00 */
@@ -53,7 +67,11 @@ static struct intc_mask_reg mask_registers[] __initdata = {
 static struct intc_prio_reg prio_registers[] __initdata = {
 	{ 0xa408000c, 0, 16, 4, /* IPRD */ { 0, 0, LCDC, 0 } },
 	{ 0xa4080010, 0, 16, 4, /* IPRE */ { 0, 0, TMR3, 0 } },
+#ifdef CONFIG_SH_DP10_USB_ETH
+	{ 0xa4080014, 0, 16, 4, /* IPRF */ { KEY, 0, USB, 0 } },
+#else
 	{ 0xa4080014, 0, 16, 4, /* IPRF */ { KEY, 0, 0, 0 } },
+#endif
 	{ 0xa4080018, 0, 16, 4, /* IPRG */ { 0, TMR1, TMR2, 0 } },
 	{ 0xa4080020, 0, 16, 4, /* IPRI */ { TMR4, 0, 0, 0 } },
 	{ 0xa4080024, 0, 16, 4, /* IPRJ */ { TMR0, 0, 0, 0 } },

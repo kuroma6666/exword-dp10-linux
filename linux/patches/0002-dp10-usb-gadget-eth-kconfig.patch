@@ -1,0 +1,36 @@
+--- a/arch/sh/boards/Kconfig
++++ b/arch/sh/boards/Kconfig
+@@ -382,6 +382,33 @@
+ 	  that is run as an add-in program, and it uses the LCD frame
+ 	  buffer at physical 0x0CA00000 and a built-in initramfs.
+ 
++config SH_DP10_USB_ETH
++	bool "CASIO EX-word DP10 USB gadget Ethernet (experimental)"
++	depends on SH_DP10
++	default n
++	select NET
++	select INET
++	select USB_SUPPORT
++	select USB_GADGET
++	select USB_R8A66597
++	select USB_ETH
++	help
++	  Experimental, opt-in only. This registers the DP10 USB
++	  function controller as an r8a66597_udc gadget and builds
++	  the CDC ECM Ethernet gadget (g_ether) on top of it.
++
++	  The controller assignment, the connector wiring and the
++	  USB clocking are not confirmed on the real device yet.
++	  With this option off (the default) the device is not
++	  registered, its interrupt is not described, and no USB
++	  register is accessed.
++
++	  RNDIS is not part of this port: keep
++	  "# CONFIG_USB_ETH_RNDIS is not set" in the configuration,
++	  because USB_ETH_RNDIS defaults to y once USB_ETH is on.
++
++	  If unsure, say N.
++
+ source "arch/sh/boards/mach-r2d/Kconfig"
+ source "arch/sh/boards/mach-highlander/Kconfig"
+ source "arch/sh/boards/mach-sdk7780/Kconfig"
