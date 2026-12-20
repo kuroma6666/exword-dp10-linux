@@ -183,7 +183,7 @@
 | 0x0CA00000〜0x0CA527FF | VRAM（RGB565、BE、528x320）。memblock で予約 |
 | 0x0D800000〜 | R1。ローダのステージ 2、kboot、bootinfo。カーネルの起動後は空き |
 | 0x0E500000〜 | R4。kimg の段階配置。起動後は空き |
-| RAM 全体 | 0x0C000000 から 64 MiB（`CONFIG_MEMORY_START`・`SIZE`）。64 MiB は仮定。実機で全域を検査したのは、R4 の 0x0FF7FFFF まで。2026-11-28 の XD-Y6500・`dp10ldg` による。公開版の `dp10ldh` は 25 点だけ検査する |
+| RAM 全体 | 0x0C000000 から 64 MiB（`CONFIG_MEMORY_START`・`SIZE`）。64 MiB は仮定。実機で範囲全体にわたって検査した（64 バイトごとに 1 語。全語ではない）のは、R4 の 0x0FF7FFFF まで。2026-11-28 の XD-Y6500・`dp10ldg` による。公開版の `dp10ldh` は 25 点だけ検査する |
 
 起動の流れ:
 
