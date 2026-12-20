@@ -35,7 +35,7 @@ struct dp10_ver {
     dp10_u32 service_table_head[4];
 };
 extern const struct dp10_ver dp10_ver_table[];
-#define DP10_VER_COUNT 1u
+/* 行数は表の定義(dp10_gate.c)で sizeof から導く。ここに数の写しを置かない */
 
 struct dp10_identity {
     dp10_u32 dispatcher;

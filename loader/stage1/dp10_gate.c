@@ -5,6 +5,8 @@ const struct dp10_ver dp10_ver_table[] = {
     {DP10_VER_CY761, 0x8C52F250u, 0x8C5AB4C0u, {0x8C527F9Cu, 0x8C528018u, 0x8C527E18u, 0x8C527F42u}},
 };
 
+#define DP10_VER_COUNT ((dp10_u32)(sizeof(dp10_ver_table) / sizeof(dp10_ver_table[0])))
+
 dp10_u32 dp10_find_version(const struct dp10_identity *id) {
     dp10_u32 i;
     if (id->service_table_read == 0u) {
