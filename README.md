@@ -140,7 +140,7 @@ SoC の型番を断定するものではない。
 - 長時間の動作: 約 6 秒より長く動かしていない。
   - 画面の書込みを省いた版で 30 秒間画面が変わらなかった観測は、起動したことの確認ではない。
   - 根拠: [linux-port.md](docs/linux/linux-port.md) 2・7 節。
-- 公開版ローダの失敗経路: `OPEN NG` と和の不一致で止まる経路は、2026-12-05 の作業用ビルドで見ただけである。
+- 公開版ローダの失敗経路: 照合の不一致で戻る経路、`OPEN NG` で戻る経路、和の不一致で止まる経路は、2026-12-05 の作業用ビルドで見ただけである。
   - 根拠: [linux-kernel-load.md](docs/linux/linux-kernel-load.md) 9.4 節。
 - キーの同定: 空白と `-` を打ったキー、b・symbol・S5.8・S6.8 の役割は未確認である。
   - 根拠: [dp10-keymap.md](docs/linux/dp10-keymap.md) 3・5 節。
@@ -275,6 +275,8 @@ SoC の型番を断定するものではない。
   - XD-JTY6030 で確かめたのは次のとおりである。
     - 照合つきローダの起動と `dp10#` までの到達、`ls`・`uname -a`（2026-12-05、作業用ビルド）。
     - 版の表に行が無いときに断って OS へ戻る経路、`OPEN NG` で OS へ戻る経路、和の不一致で止まる経路（2026-12-05、作業用ビルド）。
+    - 入口が -12 を返す最初の版は、断った後に固まったこと（2026-12-05、作業用ビルド）。
+    - OS のファイル API が使えたこと、起動の前後で SD への書込みが検出されなかったこと（2026-12-05、作業用ビルド）。
     - 公開ソースから作ったローダでの起動（2026-12-06）。
     - キー初期化を最小化した試験用カーネルでの起動と `ls`（2026-12-06）。
 - ローダ `dp10ldh` は、起動の前に機種と FW 版を照合する。
@@ -368,7 +370,7 @@ SoC の型番を断定するものではない。
   - It returns to the OS on a mismatch.
     - It draws one red line first when the unit looks like a DP10 but is not in the table.
   - It booted to the shell on both units.
-  - The failure paths (no SD card, checksum mismatch) were seen on 2026-12-05 with a work build, not with a build from the published sources.
+  - The failure paths (unlisted firmware version, no SD card, checksum mismatch) were seen on 2026-12-05 with a work build, not with a build from the published sources.
   - The published-source build was only run on the successful boot path (2026-12-06).
   - The current kernel with both the screen and key minimizations has not been run on hardware.
   - An earlier build that returned -12 hung the XD-JTY6030.
