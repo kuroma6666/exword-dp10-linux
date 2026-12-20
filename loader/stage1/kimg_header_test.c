@@ -30,14 +30,20 @@ int main(void) {
     /* 折り返し: kdst + ksize が 32 bit で巻き戻る。変更前の式は通し、新しい検査は落とす */
     expect("wrap old passes", old_ok(m0, m1, ver, 0x200000u, 0xFFFFF000u, 0x8C000000u, 0x200000u + KIMG_HEADER_BYTES), 1);
     expect("wrap new rejects", kimg_header_ok(m0, m1, ver, 0x200000u, 0xFFFFF000u, 0x8C000000u, 0x200000u + KIMG_HEADER_BYTES), 0);
+    /* 折り返し2: kdst は RAM 先頭、entry は範囲内。範囲の式を加算に戻すと
+       kdst + ksize が巻き戻って通ってしまうので、引き算の検査だけが落とす */
+    expect("wrap2 old passes", old_ok(m0, m1, ver, 0xF4000000u, RAM_PHYS, 0x8C000000u, 0xF4000100u), 1);
+    expect("wrap2 new rejects", kimg_header_ok(m0, m1, ver, 0xF4000000u, RAM_PHYS, 0x8C000000u, 0xF4000100u), 0);
     /* 境界ちょうど: kdst + ksize == VRAM_PHYS */
     expect("boundary exact", kimg_header_ok(m0, m1, ver, VRAM_PHYS - dst, dst, entry, VRAM_PHYS - dst + KIMG_HEADER_BYTES), 1);
     expect("boundary +1", kimg_header_ok(m0, m1, ver, VRAM_PHYS - dst + 1u, dst, entry, VRAM_PHYS - dst + 1u + KIMG_HEADER_BYTES), 0);
     expect("dst below RAM", kimg_header_ok(m0, m1, ver, ksize, RAM_PHYS - 4u, entry, file_size), 0);
     /* entry が範囲の前と後 */
+    expect("entry before old passes", old_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst - 4u), file_size), 1);
     expect("entry before", kimg_header_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst - 4u), file_size), 0);
     expect("entry at start", kimg_header_ok(m0, m1, ver, ksize, dst, 0x80000000u | dst, file_size), 1);
     expect("entry at end-4", kimg_header_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst + ksize - 4u), file_size), 1);
+    expect("entry at end old passes", old_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst + ksize), file_size), 1);
     expect("entry at end", kimg_header_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst + ksize), file_size), 0);
     expect("entry wrong area", kimg_header_ok(m0, m1, ver, ksize, dst, 0xA0000000u | (dst + 0x10000u), file_size), 0);
     /* magic・version・size の不一致 */
