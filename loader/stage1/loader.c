@@ -82,7 +82,8 @@ static int ldr_gate_fail(u32 status, const struct dp10_identity *id, const struc
 }
 #endif
 
-static int is_initial_call(const void *arg) { return *(const long *)arg == 1; }
+/* arg が NULL のときは初期化の呼び出しではないものとして扱う(NULL 参照で落ちない) */
+static int is_initial_call(const void *arg) { return arg != 0 && *(const long *)arg == 1; }
 
 static void save_cpu_state_to_bootinfo(volatile struct bootinfo *bi) {
     mmio_write32((u32)&bi->old_sr, arch_get_sr());
@@ -121,6 +122,21 @@ static void write_bootinfo(volatile struct bootinfo *bi, u32 flags, u32 payload_
     mmio_write32((u32)&bi->payload_size, payload_bytes);
     mmio_write32((u32)&bi->free_lo, LOADER_AREA_PHYS);
     mmio_write32((u32)&bi->free_hi, LOADER_AREA_PHYS + LOADER_AREA_BYTES);
+    /* 残りの欄は 0 で初期化する。R1 がゼロ初期化されていることに依存しない
+       (失敗して OS へ戻った後の再実行や、別のアドインが R1 を使った後でも古い値を渡さない)。
+       cmdline と kernel_*・zero_page は LOADER_KERNEL のとき、reserved[0] は
+       LOADER_GATE のときに、この後で上書きされる */
+    mmio_write32((u32)&bi->cmdline, 0);
+    mmio_write32((u32)&bi->initrd_start, 0);
+    mmio_write32((u32)&bi->initrd_size, 0);
+    mmio_write32((u32)&bi->kernel_src, 0);
+    mmio_write32((u32)&bi->kernel_dst, 0);
+    mmio_write32((u32)&bi->kernel_size, 0);
+    mmio_write32((u32)&bi->kernel_entry, 0);
+    mmio_write32((u32)&bi->zero_page, 0);
+    mmio_write32((u32)&bi->reserved[0], 0);
+    mmio_write32((u32)&bi->reserved[1], 0);
+    mmio_write32((u32)&bi->reserved[2], 0);
 }
 
 #ifdef LOADER_KERNEL

@@ -65,6 +65,8 @@ struct ldr_ver {
     const char *r4_basis;
 };
 
+/* 表の行数の期待値。実際の走査は ldr_gate.c で sizeof から導き、食い違えば静的検査で止まる。
+   行を足すときはここを増やし、loader.c の LDR_CHK_ROW にも足す(そちらの静的検査でも止まる) */
 #define LDR_VER_COUNT 2u
 
 /* 一致する行を返す(無ければ 0)。*status に DP10_GATE_OK、DP10_GATE_NOT_DP10、DP10_GATE_UNKNOWN_VERSION のどれかを入れる。

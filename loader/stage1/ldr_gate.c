@@ -24,6 +24,9 @@ static const struct ldr_ver ldr_ver_table[] = {
      "CY762: same R4 range as CY761"},
 };
 
+#define LDR_VER_TABLE_COUNT ((dp10_u32)(sizeof(ldr_ver_table) / sizeof(ldr_ver_table[0])))
+_Static_assert(LDR_VER_TABLE_COUNT == LDR_VER_COUNT, "ldr_ver_table の行数と LDR_VER_COUNT");
+
 const struct ldr_ver *ldr_gate(dp10_u32 *status, struct dp10_identity *id, struct dp10_fw_headers *fw) {
     dp10_u32 os;
     dp10_u32 i;
@@ -45,7 +48,7 @@ const struct ldr_ver *ldr_gate(dp10_u32 *status, struct dp10_identity *id, struc
     if (fw->b.sig[0] != DP10_FW_SIG_W0 || fw->b.sig[1] != DP10_FW_SIG_W1 || fw->b.sig[2] != DP10_FW_SIG_W2_B) {
         return 0;
     }
-    for (i = 0u; i < LDR_VER_COUNT; i++) {
+    for (i = 0u; i < LDR_VER_TABLE_COUNT; i++) {
         const struct ldr_ver *e = &ldr_ver_table[i];
         if (e->os_ver_id != dp10_ver_table[os].id) {
             continue;

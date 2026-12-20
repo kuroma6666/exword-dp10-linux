@@ -31,9 +31,11 @@ static int read_header_to_scratch(int fd) {
     int i, tot = 0;
     for (i = 0; i < KIMG_HEADER_BYTES / 4; i++) scratch_saved[i] = MMIO_WORD(HEADER_SCRATCH_P2 + 4u * (u32)i);
     while (tot < KIMG_HEADER_BYTES) {
-        int got = os_service_call(fd, (int)(HEADER_SCRATCH_P2 + (u32)tot), KIMG_HEADER_BYTES - tot, OS_SERVICE_FILE_READ);
-        if (got <= 0) {
-            tot = got ? got : -1;
+        int want = KIMG_HEADER_BYTES - tot;
+        int got = os_service_call(fd, (int)(HEADER_SCRATCH_P2 + (u32)tot), want, OS_SERVICE_FILE_READ);
+        /* 要求より多く返した(と報告した)場合は、書込み先が一時置きの外へ進んだおそれがあるので失敗にする */
+        if (got <= 0 || got > want) {
+            tot = got < 0 ? got : -1;
             break;
         }
         tot += got;
@@ -193,7 +195,8 @@ int kimg_load(void) {
         int want = size - total, got;
         if (want > (int)READ_CHUNK_BYTES) want = (int)READ_CHUNK_BYTES;
         got = os_service_call(fd, (int)(KIMG_STAGING_P2 + (u32)total), want, OS_SERVICE_FILE_READ);
-        if (got <= 0) {
+        /* 要求より多く返した(と報告した)場合は、書込み先が R4 の想定範囲の外へ進んだおそれがあるので失敗にする */
+        if (got <= 0 || got > want) {
             con_puts("READ NG ret ");
             con_put_dec(got);
             con_puts(" at ");
