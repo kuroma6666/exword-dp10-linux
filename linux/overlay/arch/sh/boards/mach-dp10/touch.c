@@ -29,6 +29,13 @@
  * uses, and the DP10 panel resistance is unknown. It only scales
  * the reported pressure. The I2C input clock is likewise a
  * placeholder (see clock-dp10.c).
+ *
+ * Unlike mach-ecovec24, nothing here sets up the module clock gate
+ * or the pin functions. It assumes the firmware left the IIC0 module
+ * running and SCL, SDA, IRQ0 and PG0 on the functions used here. If
+ * not, touch fails even if every address and interrupt is right.
+ * PG0 is read while its pin function is unknown; SH7724 has IRQ0 on
+ * PTZ0, so it gives no precedent for PG0 as the pen state.
  */
 #include <linux/i2c.h>
 #include <linux/init.h>

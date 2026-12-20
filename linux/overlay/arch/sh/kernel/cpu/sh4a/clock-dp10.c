@@ -29,6 +29,10 @@ static struct clk dp10_cpu_clk = {
  * input frequency differs, the actual bus speed differs from the
  * 100 kHz the driver intends. The value is chosen so the timing
  * counts stay in the range the driver accepts.
+ *
+ * The clock has no ops, so enabling it does not release the module
+ * stop, as the SH7724 MSTPCR1 bit 9 clock does. The firmware is
+ * assumed to have left the IIC0 module running.
  */
 #define DP10_I2C_CLK_HZ_PLACEHOLDER	50000000UL
 

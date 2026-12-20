@@ -27,6 +27,10 @@ config SH_DP10_TOUCH
 	  the machine, storm interrupts or disturb unrelated
 	  hardware; recovery is by reset only.
 
+	  The I2C module stop bit and the pin functions (SCL, SDA,
+	  IRQ0, PG0) are not set up: they are assumed to be left
+	  usable by the firmware.
+
 	  Say N unless you are deliberately testing this on a real
 	  device. With this option disabled (the default) no touch
 	  or I2C device is registered, no interrupt is requested,
