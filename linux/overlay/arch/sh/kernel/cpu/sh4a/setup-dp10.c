@@ -38,13 +38,15 @@ static struct intc_vect vectors[] __initdata = {
 	INTC_VECT(TMR4, 0xd00),
 #ifdef CONFIG_SH_DP10_SDHI
 	/* SDHI: SH7724 SDHI1 assignment, not confirmed on the real device.
-	 * SH7724 also lists INTEVT 0x500 and 0x520 for SDHI1; only the
-	 * vector the driver requests is described here. There is no mask
-	 * register entry for SDHI1 on SH7724, so none is described either:
-	 * inventing one (e.g. an IMR0 bit) could unmask an unrelated
-	 * source. If the real DP10 masks this source somewhere, the
-	 * interrupt simply never arrives until that is found. */
+	 * The INTC core redirects the second and third vector to the first,
+	 * which is the one the driver requests.
+	 * The SH7724 table has no mask entry named SDHI1, but it
+	 * force-enables the three low bits of IMR0 at boot. That is not
+	 * done here, because those bits may belong to another source on
+	 * the DP10. If no SDHI interrupt arrives, look at IMR0 first. */
 	INTC_VECT(SDHI, 0x4e0),
+	INTC_VECT(SDHI, 0x500),
+	INTC_VECT(SDHI, 0x520),
 #endif
 };
 

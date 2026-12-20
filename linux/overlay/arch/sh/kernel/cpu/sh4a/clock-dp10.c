@@ -49,6 +49,11 @@ int __init arch_clk_init(void)
 
 	if (ret)
 		return ret;
+#ifdef CONFIG_SH_DP10_SDHI
+	ret = clk_register(&dp10_sdhi_clk);
+	if (ret)
+		return ret;
+#endif
 	clkdev_add_table(lookups, ARRAY_SIZE(lookups));
 	return 0;
 }

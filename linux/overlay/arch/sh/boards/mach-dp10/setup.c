@@ -13,7 +13,7 @@
 
 /*
  * Experimental microSD slot on the SDHI block at 0xa4cf0000 (P2),
- * INTEVT 0x4e0. This is the SH7724 SDHI1 assignment, which the DP10
+ * INTEVT 0x4e0/0x500/0x520. This is the SH7724 SDHI1 assignment, which the DP10
  * peripheral layout otherwise follows; the wiring, interrupt routing,
  * input clock, card power and pin configuration have not been
  * confirmed on the real device, and the firmware setup is assumed to
@@ -26,11 +26,12 @@
  * to stay enabled, as that file registers the "sh_mobile_sdhi"
  * platform driver.
  *
- * Card detection is polled and no card-detect or write-protect pin
- * is described, so the card is assumed read-write; mount read-only
- * until the real wiring is known. Neither 4-bit bus width nor SD
- * high-speed timing is advertised, keeping transfers 1-bit at
- * default speed. SDIO is disabled.
+ * Card detection is polled. Card presence and write protection are
+ * read from the controller's status register, so if those signals are
+ * not wired, a card may go undetected or appear read-only. Mount
+ * read-only until the real wiring is known. The tmio core always
+ * allows a 4-bit bus, so DAT1-3 are used when the card supports it.
+ * SD high-speed timing is not advertised and SDIO is disabled.
  *
  * This whole block is compiled out unless CONFIG_SH_DP10_SDHI is
  * explicitly enabled; the default kernel never registers the device
