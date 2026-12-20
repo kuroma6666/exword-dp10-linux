@@ -121,9 +121,10 @@ do_kernel() {
         prep_kernel
     fi
     cd "$KSRC"
-    # overlay だけは、展開済みのソースへも毎回同期する(開発中の再ビルド)
-    cp -a "$HERE/overlay/." "$KSRC/"
+    # overlay だけは、展開済みのソースへも毎回同期する(開発中の再ビルド)。
+    # 記録は同期の前に書く。同期が途中で失敗しても、コピー済みのファイルを後で消したことが分かる
     write_prep_stamp
+    cp -a "$HERE/overlay/." "$KSRC/"
     export ARCH=sh CROSS_COMPILE="$BR_OUT/host/bin/sh4aeb-buildroot-linux-musl-"
     mkdir -p "$OUT"
     cp "$BR_OUT/images/rootfs.cpio" "$OUT/rootfs.cpio"
