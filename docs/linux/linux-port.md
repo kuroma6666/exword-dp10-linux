@@ -174,6 +174,8 @@
 | `boards/mach-dp10/fb.c` | fbdev。VRAM を P1（キャッシュあり）のシステムメモリとして公開する。`fb_deferred_io` と fbcon の描画の damage フックから、遅延（HZ/25）で更新する。更新はデータキャッシュの書戻し + `dp10_lcd_refresh()` |
 | `boards/mach-dp10/lcd.c` | `dp10_lcd_refresh()`: パネルの窓の指定、LCDC の設定、ワンショット転送の起動、フレーム終了の待ちを行う。画面更新はこの 1 か所に集約。関与するレジスタは [linux-hw-notes.md](linux-hw-notes.md) 5 節 |
 | `boards/mach-dp10/keys.c` | キースキャナのドライバ。20 ms ごとに 6 語を読み、要因フラグへ確認応答を書く。根拠: [dp10-keymap.md](dp10-keymap.md) |
+| `boards/mach-dp10/touch.c`、`Kconfig` | `SH_DP10_TOUCH`（タッチ）。実験用で既定は無効。有効のときだけ、`touch.c` が I2C とタッチ用の変換器のデバイスを、`setup-dp10.c` が割込みを、`clock-dp10.c` が仮の値のクロックを登録する。読み取りは Linux の `i2c-sh_mobile` と `tsc2007` が行う |
+| `drivers/i2c/busses/Kconfig` | `I2C_SH_MOBILE` を `CPU_SUBTYPE_DP10` でも選べるようにする |
 
 ### 4.2 メモリ配置と起動の流れ
 
@@ -264,7 +266,7 @@ dp10# _
 | キー入力の全体 | ポーリング構成で、`ls` と `uname -a` に使った小文字（l s u n a m e）と決定のほかのキーが、期待どおりに出るか。空白と `-` を打ったキーはどれか。1 回の押下で複数の文字が出ないか。デバウンスの要否。押し続けのリピート。刻印との対応。根拠: [dp10-keymap.md](dp10-keymap.md) |
 | キー割込みの停止 | 割込みで読む構成が停止した原因は何か |
 | 電源キー | 押したときの動作。長押しで電源が切れるか |
-| タッチ | 未作成。IRQ0 と I2C の座標読みが要ると見ているが、実機では何も試していない。根拠: [linux-hw-notes.md](linux-hw-notes.md) 7 節 |
+| タッチ | 既定のカーネルは使わない。実験用の `CONFIG_SH_DP10_TOUCH` は実機で未確認で、変換器の種類・番地・割込みは推定。根拠: [linux-hw-notes.md](linux-hw-notes.md) 7 節 |
 | ストレージ（SD） | ローダは SD のルートからカーネルを読めたが、Linux からの SD の読み書きは未実装。rootfs は initramfs のみ |
 | 内蔵の追加コンテンツのパス | 開けるパスの形は未解明。内蔵からの読み込みは使っていない |
 | FPU | カーネルのコンテキスト保存と、FPU 命令を使うユーザーランドを、実機で動かしたか |

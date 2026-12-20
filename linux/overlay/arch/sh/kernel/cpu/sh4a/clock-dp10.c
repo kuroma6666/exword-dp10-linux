@@ -20,8 +20,28 @@ static struct clk dp10_cpu_clk = {
 	.rate = DP10_CPU_CLK_HZ_PLACEHOLDER,
 };
 
+#ifdef CONFIG_SH_DP10_TOUCH
+/*
+ * I2C (IIC0) input clock for the experimental touch support. The
+ * peripheral clock is not decoded either (the CPG is left as the
+ * firmware set it), so this is a placeholder rate: i2c-sh_mobile
+ * derives its ICCL/ICCH timing counts from it, so if the real
+ * input frequency differs, the actual bus speed differs from the
+ * 100 kHz the driver intends. The value is chosen so the timing
+ * counts stay in the range the driver accepts.
+ */
+#define DP10_I2C_CLK_HZ_PLACEHOLDER	50000000UL
+
+static struct clk dp10_i2c_clk = {
+	.rate = DP10_I2C_CLK_HZ_PLACEHOLDER,
+};
+#endif
+
 static struct clk_lookup lookups[] = {
 	CLKDEV_CON_ID("cpu_clk", &dp10_cpu_clk),
+#ifdef CONFIG_SH_DP10_TOUCH
+	CLKDEV_DEV_ID("i2c-sh_mobile.0", &dp10_i2c_clk),
+#endif
 };
 
 int __init arch_clk_init(void)
@@ -30,6 +50,11 @@ int __init arch_clk_init(void)
 
 	if (ret)
 		return ret;
+#ifdef CONFIG_SH_DP10_TOUCH
+	ret = clk_register(&dp10_i2c_clk);
+	if (ret)
+		return ret;
+#endif
 	clkdev_add_table(lookups, ARRAY_SIZE(lookups));
 	return 0;
 }
