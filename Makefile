@@ -49,9 +49,9 @@ kimg: kernel
 	bash $(TOP)/linux/build.sh kimg
 
 clean:
-	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" "$(O)" "$(LX)" -- "$(O)/loader" "$(LX)/out" "$(LX)/dp10"
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" 2 "$(O)" "$(LX)" "$(O)/loader" "$(LX)/out" "$(LX)/dp10"
 
 distclean:
-	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" "$(O)" -- "$(O)"
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" 1 "$(O)" "$(O)"
 
 .PHONY: all check-font check-kimg-header loader loader-dev toolchain kernel kimg clean distclean

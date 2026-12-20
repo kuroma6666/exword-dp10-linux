@@ -88,7 +88,7 @@ Linux 本体のソースは含めない。
   - `make all`: `loader` と `kimg`。
   - `make clean`: ローダとカーネルの成果物、展開済みのカーネルソースを消す。
   - `make distclean`: `$(O)` 全体を消す。
-  - `make clean` は `O` か `LX`、`make distclean` は `O` が、リポジトリかホームと同じ、またはそれを含む場所なら、消さずに止まる。シンボリックリンクをたどった実際の場所で比べる。
+  - `make clean` は `O` か `LX`、`make distclean` は `O` が、リポジトリかホームと同じ、またはそれを含む場所なら、消さずに止まる。シンボリックリンクをたどった実際の場所で比べる。`-` か `~` で始まる指定でも止まる。
   - `make check-kimg-header`: kimg のヘッダの検査を、ホストの gcc で試験する。SDK は要らない。
 - 環境変数:
 
