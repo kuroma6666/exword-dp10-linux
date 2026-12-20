@@ -13,9 +13,10 @@
 
 /*
  * Experimental microSD slot on the SDHI block at 0xa4cf0000 (P2),
- * INTEVT 0x4e0/0x500/0x520. This is the SH7724 SDHI1 assignment, which the DP10
- * peripheral layout otherwise follows; the wiring, interrupt routing,
- * input clock, card power and pin configuration have not been
+ * INTEVT 0x4e0/0x500/0x520. This is the SH7724 SDHI1 assignment. That
+ * the DP10 uses the same one is an assumption: its interrupt controller
+ * has the SH7724 layout, but some sources differ. The wiring, interrupt
+ * routing, input clock, card power and pin configuration have not been
  * confirmed on the real device, and the firmware setup is assumed to
  * be usable as-is. The MMCIF block at
  * 0xa4ca0000 is the likely eMMC side and is not described here.
