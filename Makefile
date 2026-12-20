@@ -7,7 +7,7 @@
 #   make all      loader と kimg
 #   make check-font  画面のフォントの表とフォントマップの SVG が、字形の絵と一致することを確かめる(make loader も確かめる)
 #   make check-kimg-header  ローダの kimg のヘッダの検査を、ホストの gcc(HOSTCC)で試験する(SDK は要らない)
-#   make clean    $(O)/loader と、カーネルの成果物($(O)/linux/out)を消す(取得物と toolchain は残す)
+#   make clean    $(O)/loader と、カーネルの成果物($(LX)/out)と、展開済みのカーネルソース($(LX)/dp10)を消す(取得物と toolchain は残す)
 #   make distclean  $(O) 全体を消す(toolchain の再作成に 1 時間前後かかる)
 # 変数:
 #   EXWORD  SDK(devkitSH4、elf2d01)のルート。既定 /opt/exword。コンパイラとツールの場所としてだけ使い、何も書かない
@@ -48,10 +48,18 @@ kernel: toolchain
 kimg: kernel
 	bash $(TOP)/linux/build.sh kimg
 
+# 消す場所 $(1) がリポジトリかホームと同じ、またはそれを含む場所(/ も)なら、消さずに止める
+define guard_rm
+@p="$(abspath $(1))"; for k in "$(TOP)" "$(HOME)"; do case "$$k/" in "$${p%/}"/*) echo "消さずに止める: $$p は $$k を含む。専用のフォルダを指定してください" >&2; exit 1;; esac; done
+endef
+
 clean:
-	rm -rf $(O)/loader $(LX)/out $(LX)/dp10
+	$(call guard_rm,$(O))
+	$(call guard_rm,$(LX))
+	rm -rf -- "$(O)/loader" "$(LX)/out" "$(LX)/dp10"
 
 distclean:
-	rm -rf $(O)
+	$(call guard_rm,$(O))
+	rm -rf -- "$(O)"
 
 .PHONY: all check-font check-kimg-header loader loader-dev toolchain kernel kimg clean distclean

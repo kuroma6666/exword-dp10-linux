@@ -135,11 +135,15 @@ def render_sample(glyphs):
 
 
 def main():
+    args = sys.argv[1:]
+    if args not in ([], ["--check"]):
+        print("usage: python3 tools/gen_font5x7.py [--check]", file=sys.stderr)
+        sys.exit(2)
     glyphs = parse(SRC)
     outputs = [(DST, render(glyphs)),
                (os.path.join(IMG, "font5x7-map.svg"), render_map(glyphs)),
                (os.path.join(IMG, "font5x7-sample.svg"), render_sample(glyphs))]
-    if "--check" in sys.argv[1:]:
+    if args == ["--check"]:
         bad = []
         for path, text in outputs:
             if not os.path.exists(path) or open(path, encoding="utf-8", newline="").read() != text:
