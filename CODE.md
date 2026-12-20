@@ -82,6 +82,8 @@ Linux 本体のソースは含めない。
   - `make loader-dev`: 照合なしローダ `dp10ldk.d01` と `dp10ldg.d01` を `$(O)/loader` に作る。機種と FW 版を照合しない。開発用。
   - `make kernel`: Linux カーネル。`linux/build.sh`。
     - 初回は Buildroot の toolchain を作るので 1 時間前後。
+    - `linux/configs/dp10.fragment` の各行が最終の `.config` に残らなければ、その行を表示して止まる。
+    - 展開済みのカーネルソースに使った版・tarball・`linux/patches/` の SHA-256 を記録し、次のビルドで違えば、違う箇所と `make clean` が要ることを表示して止まる。パッチの適用が途中で失敗したソースなど、記録の無いソースがあるときも止まる。自動では消さない。`linux/overlay/` は毎回同期するので中身の変更と追加では止まらず、overlay から消えたファイルが展開済みソースに残るときだけ、その名前を表示して止まる。
     - `make kimg` は kimg `$(LX)/out/dp10.kimg` を作る。
   - `make all`: `loader` と `kimg`。
   - `make clean`: ローダとカーネルの成果物を消す。
