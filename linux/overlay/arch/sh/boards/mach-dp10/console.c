@@ -93,7 +93,7 @@ static void dp10_con_write(struct console *con, const char *s, unsigned int n)
 			if (cur_x)
 				cur_x--;
 		} else if (ch < 0x20 || ch == 0x7f) {
-			/* Other control characters have no glyph here; drop them. */
+			/* Drop other control characters: the font has symbols for them, but they are not text. */
 			continue;
 		} else {
 			put_char(ch);
