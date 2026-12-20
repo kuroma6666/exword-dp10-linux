@@ -78,6 +78,7 @@ Linux 本体のソースは含めない。
   - libdataplus と buildscripts は、2026-12 時点でライセンスの記載が無い。
 - ビルドの入口は最上位の `Makefile`:
   - `make loader`: 照合つきローダ `dp10ldh.d01` だけを `$(O)/loader` に作る。
+    - 以前のビルドの `dp10ldk.d01` と `dp10ldg.d01` は残る。`make clean` で消す。
   - `make loader-dev`: 照合なしローダ `dp10ldk.d01` と `dp10ldg.d01` を `$(O)/loader` に作る。機種と FW 版を照合しない。開発用。
   - `make kernel`: Linux カーネル。`linux/build.sh`。
     - 初回は Buildroot の toolchain を作るので 1 時間前後。
@@ -85,6 +86,7 @@ Linux 本体のソースは含めない。
   - `make all`: `loader` と `kimg`。
   - `make clean`: ローダとカーネルの成果物を消す。
   - `make distclean`: `$(O)` 全体を消す。
+  - `make check-kimg-header`: kimg のヘッダの検査を、ホストの gcc で試験する。SDK は要らない。
 - 環境変数:
 
 | 変数 | 既定 | 意味 |
