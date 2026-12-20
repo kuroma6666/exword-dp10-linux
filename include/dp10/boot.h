@@ -22,6 +22,8 @@ typedef unsigned int u32;
 #define KIMG_VERSION 1u
 #define KIMG_HEADER_BYTES 0x100 /* int にする(ファイルの大きさ int との比較が符号付きのまま) */
 
+#define KIMG_ZERO_PAGE_BYTES 0x1000u /* kboot が 0 で埋めるゼロページの大きさ */
+
 #define KIMG_CMDLINE_BYTES 0xE0
 /* ローダは最後の語を 0 にして NUL 終端を保証するので、渡せる文字数はその手前まで(tools/mkkimg.py の CMDLINE_MAX_CHARS と同じ) */
 #define KIMG_CMDLINE_MAX_CHARS (KIMG_CMDLINE_BYTES - 4)
