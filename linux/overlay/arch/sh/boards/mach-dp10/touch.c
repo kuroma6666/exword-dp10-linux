@@ -26,8 +26,11 @@
  * drivers/input/touchscreen/tsc2007.h) is the upstream driver's.
  *
  * x_plate_ohms is a placeholder: the value is the one mach-ecovec24
- * uses, and the DP10 panel resistance is unknown. It only scales
- * the reported pressure. The I2C input clock is likewise a
+ * uses, and the DP10 panel resistance is unknown. It scales the
+ * computed touch resistance, which sets the reported pressure; the
+ * driver also drops every sample whose resistance exceeds max_rt
+ * (4095 by default), so a wrong value can suppress coordinates and
+ * BTN_TOUCH altogether. The I2C input clock is likewise a
  * placeholder (see clock-dp10.c).
  *
  * Unlike mach-ecovec24, nothing here sets up the module clock gate
