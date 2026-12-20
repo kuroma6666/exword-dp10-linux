@@ -48,18 +48,10 @@ kernel: toolchain
 kimg: kernel
 	bash $(TOP)/linux/build.sh kimg
 
-# 消す場所 $(1) がリポジトリかホームと同じ、またはそれを含む場所(/ も)なら、消さずに止める
-define guard_rm
-@p="$(abspath $(1))"; for k in "$(TOP)" "$(HOME)"; do case "$$k/" in "$${p%/}"/*) echo "消さずに止める: $$p は $$k を含む。専用のフォルダを指定してください" >&2; exit 1;; esac; done
-endef
-
 clean:
-	$(call guard_rm,$(O))
-	$(call guard_rm,$(LX))
-	rm -rf -- "$(O)/loader" "$(LX)/out" "$(LX)/dp10"
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" "$(O)" "$(LX)" -- "$(O)/loader" "$(LX)/out" "$(LX)/dp10"
 
 distclean:
-	$(call guard_rm,$(O))
-	rm -rf -- "$(O)"
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" "$(O)" -- "$(O)"
 
 .PHONY: all check-font check-kimg-header loader loader-dev toolchain kernel kimg clean distclean

@@ -16,7 +16,7 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
 | `linux/` | Linux 6.18.65 向けの SH-4A ボード `mach-dp10`、Buildroot の設定、カーネルの設定の差分、ビルドスクリプト。`overlay/` は追加ファイル。`patches/` は Kconfig と Makefile の差分 | GPL-2.0-only。`LICENSE` |
 | `loader/` | アドインのローダ。`stage1/` はステージ 1、`stage2/` はステージ 2、`payload/` はカーネル起動のペイロード。変種は下に書く | MIT。`LICENSE-MIT` |
 | `include/dp10/` | ローダが共有するヘッダ。メモリマップ、bootinfo と kimg ヘッダ、機種・FW 版を読むだけで確かめる関数の宣言。ローダはステージ 1・ステージ 2・ペイロード。参照は `#include <dp10/boot.h>` の形 | MIT。`LICENSE-MIT` |
-| `tools/` | kimg のヘッダを付ける `mkkimg.py`。画面のフォントの表を字形の絵から作る `gen_font5x7.py` | MIT。`LICENSE-MIT` |
+| `tools/` | kimg のヘッダを付ける `mkkimg.py`。画面のフォントの表を字形の絵から作る `gen_font5x7.py`。`make clean` の削除を行う `guarded_rm.sh` | MIT。`LICENSE-MIT` |
 | 最上位の `Makefile`、`.gitattributes`、`.gitignore`、`docs/linux/design/render.sh` | ビルドの入口、リポジトリの設定、図を作るスクリプト | 最上位の `Makefile` は MIT。`LICENSE-MIT`。ほかは GPL-2.0-only |
 | `README.md`、`CODE.md`、`CONTRIBUTING.md`、`AGENTS.md`、`CLAUDE.md` | 入口の文書、貢献と AI の利用の方針、エージェント向けの指示 | CC BY 4.0。`LICENSE-docs` |
 | `third_party/` | 外部の依存の一覧 `DEPENDENCIES.md`。取得物の版・チェックサム `deps.lock`。写して持つものを置く場所。今は無い | 文章は CC BY 4.0。`DEPENDENCIES.md` と `README.md`。`LICENSE-docs`。`deps.lock` は MIT。`LICENSE-MIT`。この一覧のライセンスは、列挙した第三者のものには及ばない。第三者のものは Linux、Buildroot など |
@@ -88,7 +88,7 @@ Linux 本体のソースは含めない。
   - `make all`: `loader` と `kimg`。
   - `make clean`: ローダとカーネルの成果物、展開済みのカーネルソースを消す。
   - `make distclean`: `$(O)` 全体を消す。
-  - どちらも、`O` か `LX` がリポジトリかホームと同じ、またはそれを含む場所なら、消さずに止まる。
+  - `make clean` は `O` か `LX`、`make distclean` は `O` が、リポジトリかホームと同じ、またはそれを含む場所なら、消さずに止まる。シンボリックリンクをたどった実際の場所で比べる。
   - `make check-kimg-header`: kimg のヘッダの検査を、ホストの gcc で試験する。SDK は要らない。
 - 環境変数:
 

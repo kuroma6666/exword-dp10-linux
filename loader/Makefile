@@ -83,13 +83,7 @@ $(O)/dp10ldh.elf: $(LOADER_SRC) $(LOADER_LD) $(KIMG_LOAD_SRC) $(GATE_SRC) $(LOAD
 $(O)/dp10ldh.d01: $(O)/dp10ldh.elf
 	$(ELF2D01) -m dp10ldh $< $@
 
-# 消す場所 $(1) がリポジトリかホームと同じ、またはそれを含む場所(/ も)なら、消さずに止める
-define guard_rm
-@p="$(abspath $(1))"; for k in "$(TOP)" "$(HOME)"; do case "$$k/" in "$${p%/}"/*) echo "消さずに止める: $$p は $$k を含む。専用のフォルダを指定してください" >&2; exit 1;; esac; done
-endef
-
 clean:
-	$(call guard_rm,$(O))
-	rm -rf -- "$(O)"
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" "$(O)" -- "$(O)"
 
 .PHONY: all clean check-font dev
