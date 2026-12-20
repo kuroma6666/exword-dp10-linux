@@ -44,6 +44,9 @@ int main(void) {
     /* 追い出す範囲の終わりから始まる本体(VRAM の手前でも落とす) */
     expect("dst at flush end",
            kimg_header_ok(m0, m1, ver, 0x1000u, KERNEL_FLUSH_AREA_END_PHYS, 0x80000000u | KERNEL_FLUSH_AREA_END_PHYS, 0, 0x1000u + KIMG_HEADER_BYTES), 0);
+    /* 追い出す範囲の終わりより後ろから始まる本体。dst の上限を外すと、引き算が折り返して通る */
+    expect("dst past flush end",
+           kimg_header_ok(m0, m1, ver, 0x1000u, KERNEL_FLUSH_AREA_END_PHYS + 0x100000u, 0x80000000u | (KERNEL_FLUSH_AREA_END_PHYS + 0x100000u), 0, 0x1000u + KIMG_HEADER_BYTES), 0);
     expect("dst below RAM", kimg_header_ok(m0, m1, ver, ksize, RAM_PHYS - 4u, entry, 0, file_size), 0);
     /* entry が範囲の前と後 */
     expect("entry before old passes", old_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst - 4u), file_size), 1);
@@ -73,6 +76,9 @@ int main(void) {
     expect("zero_page last page", kimg_header_ok(m0, m1, ver, ksize, dst, entry, dst + ksize - KIMG_ZERO_PAGE_BYTES, file_size), 1);
     expect("zero_page body smaller than page",
            kimg_header_ok(m0, m1, ver, 0x800u, dst, 0x80000000u | (dst + 0x400u), dst, 0x800u + KIMG_HEADER_BYTES), 0);
+    /* 本体が 4 KiB より小さく、zero_page が本体の外。大きさの条件を外すと、引き算が折り返して通る */
+    expect("zero_page past small body",
+           kimg_header_ok(m0, m1, ver, 0x800u, dst, 0x80000000u | (dst + 0x400u), dst + KIMG_ZERO_PAGE_BYTES, 0x800u + KIMG_HEADER_BYTES), 0);
     expect("entry in zero_page", kimg_header_ok(m0, m1, ver, ksize, dst, entry, dst + 0x10000u, file_size), 0);
     expect("entry at zero_page end-2", kimg_header_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst + 0x10FFEu), dst + 0x10000u, file_size), 0);
     expect("entry at zero_page end", kimg_header_ok(m0, m1, ver, ksize, dst, 0x80000000u | (dst + 0x11000u), dst + 0x10000u, file_size), 1);
