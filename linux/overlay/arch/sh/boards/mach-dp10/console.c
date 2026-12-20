@@ -85,7 +85,7 @@ static void dp10_con_write(struct console *con, const char *s, unsigned int n)
 		} else if (ch == '\r') {
 			cur_x = 0;
 		} else if (ch == '\t') {
-			/* Advance to the next multiple-of-8 column, or to the end of the row. */
+			/* Pad to a multiple-of-8 column or the end of the row; wrap first if already there. */
 			do {
 				put_char(' ');
 			} while (cur_x % 8 && cur_x < COLS);
