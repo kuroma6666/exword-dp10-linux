@@ -42,7 +42,69 @@ do_toolchain() {
     make -C "$BR_OUT" -j"$(nproc)"
 }
 
+# 展開済みソースに使った版・tarball・パッチの SHA-256 と、overlay のファイル名の一覧。
+# prep_kernel が記録し、do_kernel が次のビルドで照合する。版・tarball・パッチが違えば、
+# 古いソースへ新しいパッチが当たらないままビルドが進むのを防ぐため、make clean が要ることを
+# 表示して止める(自動では消さない)。overlay は毎回同期するので中身の変更と追加では止めず、
+# 同期では古いファイルが残る削除のときだけ止める。
+prep_stamp() {
+    echo "linux $KVER $SHA256_KERNEL"
+    (cd "$HERE" && find patches -type f | LC_ALL=C sort | xargs sha256sum)
+}
+
+overlay_files() {
+    (cd "$HERE" && find overlay -type f | LC_ALL=C sort)
+}
+
+write_prep_stamp() {
+    { prep_stamp; echo "overlay-files:"; overlay_files; } > "$(dirname "$KSRC")/.prep-stamp"
+}
+
+check_prep_stamp() {
+    local stamp_file="$(dirname "$KSRC")/.prep-stamp" now recorded missing
+    if [ ! -f "$stamp_file" ]; then
+        echo "展開済みのカーネルソース($KSRC)の記録($stamp_file)がありません。展開が途中で失敗したか、記録の無い古いソースです" >&2
+        echo "make clean してから、もう一度実行してください(自動では消しません)" >&2
+        exit 1
+    fi
+    now=$(prep_stamp)
+    recorded=$(sed '/^overlay-files:$/,$d' "$stamp_file")
+    if [ "$now" != "$recorded" ]; then
+        echo "展開済みのカーネルソース($KSRC)に使った版・tarball・パッチが、今のものと違います:" >&2
+        diff <(echo "$recorded") <(echo "$now") >&2 || true
+        echo "make clean してから、もう一度実行してください(自動では消しません)" >&2
+        exit 1
+    fi
+    missing=$(LC_ALL=C comm -23 <(sed -n '/^overlay-files:$/,$p' "$stamp_file" | tail -n +2) <(overlay_files))
+    if [ -n "$missing" ]; then
+        echo "overlay から消えたファイルが、展開済みのカーネルソース($KSRC)に残っています:" >&2
+        echo "$missing" >&2
+        echo "make clean してから、もう一度実行してください(自動では消しません)" >&2
+        exit 1
+    fi
+}
+
+# dp10.fragment の各行が最終の .config に残ったか確かめる。残っていなければ、
+# 依存関係で落とされた設定に気付かないままビルドが進むので、行を表示して止める。
+check_fragment() {
+    local config=$1 line missing=0
+    while IFS= read -r line; do
+        case $line in
+            CONFIG_*=*)
+                grep -qxF "$line" "$config" || { echo "dp10.fragment の行が .config に残っていません: $line" >&2; missing=1; }
+                ;;
+            '# CONFIG_'*' is not set')
+                grep -qxF "$line" "$config" || { echo "dp10.fragment の行が .config に残っていません: $line" >&2; missing=1; }
+                ;;
+        esac
+    done < "$HERE/configs/dp10.fragment"
+    [ "$missing" -eq 0 ] || exit 1
+}
+
 prep_kernel() {
+    # 記録は最後まで終わってから書く。途中で失敗したら記録の無いままにし、次の実行で
+    # 不完全なソースのままビルドが進まないようにする(前の記録も先に消す)
+    rm -f "$(dirname "$KSRC")/.prep-stamp"
     fetch "$LINUX_URL" "linux-$KVER.tar.xz" "$SHA256_KERNEL"
     rm -rf "$KSRC"
     mkdir -p "$(dirname "$KSRC")"
@@ -51,14 +113,20 @@ prep_kernel() {
     cd "$KSRC"
     for p in "$HERE"/patches/*.patch; do patch -p1 -s < "$p"; done
     cp -a "$HERE/overlay/." "$KSRC/"
+    write_prep_stamp
 }
 
 do_kernel() {
     [ -x "$BR_OUT/host/bin/sh4aeb-buildroot-linux-musl-gcc" ] || { echo "toolchain が無い: $BR_OUT(先に bash linux/build.sh toolchain。または LX に作成済みの場所を指定)" >&2; exit 1; }
-    [ -d "$KSRC/arch/sh/boards/mach-dp10" ] || prep_kernel
+    if [ -d "$KSRC/arch/sh/boards/mach-dp10" ]; then
+        check_prep_stamp
+    else
+        prep_kernel
+    fi
     cd "$KSRC"
     # overlay だけは、展開済みのソースへも毎回同期する(開発中の再ビルド)
     cp -a "$HERE/overlay/." "$KSRC/"
+    write_prep_stamp
     export ARCH=sh CROSS_COMPILE="$BR_OUT/host/bin/sh4aeb-buildroot-linux-musl-"
     mkdir -p "$OUT"
     cp "$BR_OUT/images/rootfs.cpio" "$OUT/rootfs.cpio"
@@ -66,6 +134,7 @@ do_kernel() {
     "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$OUT/kbuild" "$OUT/kbuild/.config" "$HERE/configs/dp10.fragment" > /dev/null
     echo "CONFIG_INITRAMFS_SOURCE=\"$OUT/rootfs.cpio\"" >> "$OUT/kbuild/.config"
     make O="$OUT/kbuild" olddefconfig
+    check_fragment "$OUT/kbuild/.config"
     make O="$OUT/kbuild" -j"$(nproc)" vmlinux
     "${CROSS_COMPILE}objcopy" -O binary -R .note -R .comment -S "$OUT/kbuild/vmlinux" "$OUT/vmlinux.bin"
     ls -l "$OUT/vmlinux.bin"
