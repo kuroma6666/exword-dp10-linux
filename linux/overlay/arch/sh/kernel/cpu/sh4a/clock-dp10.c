@@ -2,7 +2,8 @@
 /*
  * CASIO EX-word DP10 clocks. The CPG is never written: the clock tree is left as the
  * firmware set it. Only a fixed "cpu_clk" is registered, because arch/sh derives
- * loops_per_jiffy (udelay/mdelay) from it.
+ * loops_per_jiffy (udelay/mdelay) from it. The experimental CONFIG_SH_DP10_USB_ETH (default
+ * off) adds a placeholder "usb0" clock.
  *
  * The CPU frequency is not decoded yet, so 100 MHz is only a placeholder. The SoC family goes
  * up to 533 MHz (docs/spec/soc-identification.md). If this machine runs faster than 100 MHz,

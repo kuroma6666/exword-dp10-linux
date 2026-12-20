@@ -5,6 +5,8 @@
  * The INTC has the layout of the SH7724, but the sources differ. Only sources with a known
  * assignment are described, and of those only TMR0 (clock event) has been exercised on the
  * real device. See docs/linux/linux-hw-notes.md.
+ * The exception is the experimental CONFIG_SH_DP10_USB_ETH (default off), which adds a USB
+ * source. Its assignment is assumed from USB0 on the SH7724.
  */
 #include <linux/init.h>
 #include <linux/sh_intc.h>
