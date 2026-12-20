@@ -25,9 +25,9 @@ CASIO EX-word DATAPLUS 10 の XD-Y6500 と XD-JTY6030 で、移植した Linux 6
 
 `loader/` の変種:
 
-- `dp10ldk`: R4 の kimg から起動する。
-- `dp10ldg`: SD のファイルを読んで起動する。
-- `dp10ldh`: `dp10ldg` に、機種・FW 版の照合を足した版。
+- `dp10ldk`: R4 の kimg から起動する。機種と FW 版を照合しない。`make loader-dev` でだけ作る。
+- `dp10ldg`: SD のファイルを読んで起動する。機種と FW 版を照合しない。`make loader-dev` でだけ作る。
+- `dp10ldh`: `dp10ldg` に、機種・FW 版の照合を足した版。`make loader` と `make all` で作るのはこれだけ。
   - 照合は `loader/stage1/ldr_gate.h` にある。
 
 ## AI が生成したコードを含む
@@ -77,8 +77,8 @@ Linux 本体のソースは含めない。
   - この方針を変える場合は、先にそのライブラリのライセンスを確かめる。
   - libdataplus と buildscripts は、2026-12 時点でライセンスの記載が無い。
 - ビルドの入口は最上位の `Makefile`:
-  - `make loader`: ローダ 3 変種を `$(O)/loader` に作る。
-    - 変種は `dp10ldk.d01`、`dp10ldg.d01`、`dp10ldh.d01`。
+  - `make loader`: 照合つきローダ `dp10ldh.d01` だけを `$(O)/loader` に作る。
+  - `make loader-dev`: 照合なしローダ `dp10ldk.d01` と `dp10ldg.d01` を `$(O)/loader` に作る。機種と FW 版を照合しない。開発用。
   - `make kernel`: Linux カーネル。`linux/build.sh`。
     - 初回は Buildroot の toolchain を作るので 1 時間前後。
     - `make kimg` は kimg `$(LX)/out/dp10.kimg` を作る。

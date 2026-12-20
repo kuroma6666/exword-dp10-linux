@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# ローダ(3 変種)のビルド。最上位の Makefile(make loader)から呼ぶ。SDK(devkitSH4、elf2d01)は、コンパイラとツールの場所としてだけ使う。
+# ローダのビルド。既定は照合つきの dp10ldh だけ。照合なしの dp10ldk・dp10ldg は dev ターゲットでだけ作る。最上位の Makefile(make loader)から呼ぶ。SDK(devkitSH4、elf2d01)は、コンパイラとツールの場所としてだけ使う。
 # 成果物は $(O)(既定 <最上位>/build/loader)に作る。SDK のフォルダには何も書かない。パスは空白を含まないこと。
 .SUFFIXES:
 
@@ -30,9 +30,15 @@ LCFLAGS  := $(CFLAGS_COMMON)
 # 変種(名前は d01 のモジュール名)。k: R4 の kimg から起動する。g: k に、RAM の検査と OS のファイル API による kimg の読み込みを足す。
 # h: g に、機種・FW 版の照合を足す(-DLOADER_GATE)。dp10ldk と dp10ldg のバイト列は、照合の追加で変わらない。
 # 詳細は CODE.md と docs/linux/linux-kernel-load.md
-VARIANTS := dp10ldk dp10ldg dp10ldh
+VARIANTS := dp10ldh
+DEV_VARIANTS := dp10ldk dp10ldg
 
 all: check-font $(addprefix $(O)/,$(addsuffix .d01,$(VARIANTS)))
+
+# 照合なし変種。機種と FW 版を照合しないので、既定のビルドには入れない
+dev: check-font
+	@echo '警告: dp10ldk と dp10ldg は機種と FW 版を照合しません。開発用です。'
+	$(MAKE) -f $(TOP)/loader/Makefile TOP=$(TOP) EXWORD=$(EXWORD) O=$(O) $(addprefix $(O)/,$(addsuffix .d01,$(DEV_VARIANTS)))
 
 # 画面のフォントの表(font5x7.c)が、字形の絵(font5x7.glyphs)から作った表と一致することを確かめる
 check-font:
@@ -80,4 +86,4 @@ $(O)/dp10ldh.d01: $(O)/dp10ldh.elf
 clean:
 	rm -rf $(O)
 
-.PHONY: all clean check-font
+.PHONY: all clean check-font dev
