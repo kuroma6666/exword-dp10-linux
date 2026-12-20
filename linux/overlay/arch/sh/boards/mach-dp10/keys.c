@@ -109,14 +109,14 @@ static void dp10_key_change(struct dp10_keys *dk, unsigned int id, bool pressed)
 	}
 	input_event(dk->input, EV_MSC, MSC_SCAN, id);
 	/*
-	 * Report a code only on its first holder's press and its last holder's
-	 * release, so releasing one KEY_SPACE key does not report a release
-	 * while another still holds the code. The input core drops a repeated
-	 * press, but a release would pass and also stop auto-repeat.
+	 * Report a release only when the last holder of the code lets go, so
+	 * releasing one KEY_SPACE key does not release the other. Presses are
+	 * always reported: the input core drops a repeated press, and it may
+	 * have released the code by itself (keymap change, inhibit).
 	 */
 	if (pressed) {
-		if (dk->code_holders[code]++ == 0)
-			input_report_key(dk->input, code, true);
+		dk->code_holders[code]++;
+		input_report_key(dk->input, code, true);
 	} else if (--dk->code_holders[code] == 0) {
 		input_report_key(dk->input, code, false);
 	}

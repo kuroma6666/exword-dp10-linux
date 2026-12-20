@@ -140,7 +140,7 @@ static int __init dp10fb_init(void)
 	return 0;
 
 err_defio:
-	/* the work lives in info, which is freed below */
+	/* the work lives in info, which may be freed below */
 	cancel_delayed_work_sync(&par->work);
 	fb_deferred_io_cleanup(info);
 err_release:

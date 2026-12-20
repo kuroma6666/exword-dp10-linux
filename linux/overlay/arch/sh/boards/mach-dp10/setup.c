@@ -16,8 +16,11 @@ static void __init dp10_mem_reserve(void)
 	int ret = memblock_reserve(DP10_VRAM_PHYS, DP10_VRAM_RESERVE);
 
 	/* Without the reservation the VRAM would be handed out as normal pages. */
-	if (ret)
+	if (ret) {
+		/* This runs before dp10_setup(): bring up the screen to show the reason. */
+		dp10_early_console_init();
 		panic("dp10: cannot reserve VRAM (%d)\n", ret);
+	}
 }
 
 static int __init dp10_clk_init(void)
