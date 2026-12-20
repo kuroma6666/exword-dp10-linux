@@ -7,9 +7,9 @@
 +		/*
 +		 * On-chip controllers take the FIFO byte order from the
 +		 * BIGEND bits, not from PINCFG (that is the external-chip
-+		 * path below). Set or clear them to match platdata, as
-+		 * the r8a66597 host driver does, so a state left by the
-+		 * firmware cannot silently flip the FIFO byte order.
++		 * path below). The r8a66597 host driver sets them from
++		 * platdata. They are also cleared here, so that a state
++		 * left by the firmware cannot flip the FIFO byte order.
 +		 */
 +		if (endian) {
 +			r8a66597_bset(r8a66597, BIGEND, CFIFOSEL);
@@ -65,7 +65,7 @@
  	if ((ctrl->bRequestType & USB_TYPE_MASK) == USB_TYPE_STANDARD) {
 --- a/drivers/usb/gadget/udc/r8a66597-udc.h
 +++ b/drivers/usb/gadget/udc/r8a66597-udc.h
-@@ -148,7 +148,18 @@
+@@ -148,7 +148,16 @@
  			if (!(i & 0x03))
  				data = ioread32(fifoaddr);
  
@@ -74,9 +74,7 @@
 +			 * With BIGEND set (platdata endian), the first
 +			 * byte read is the most significant byte of the
 +			 * FIFO word; without it, the least significant.
-+			 * Use platdata instead of reading CFIFOSEL back:
-+			 * this helper also serves the D0/D1 FIFOs, whose
-+			 * BIGEND bits are set from the same platdata.
++			 * BIGEND is set from the same platdata.
 +			 */
 +			if (r8a66597->pdata->endian)
 +				buf[i] = (data >> (24 - (i & 0x03) * 8)) & 0xff;
@@ -85,7 +83,7 @@
  		}
  	} else {
  		/* 16-bit accesses for external controllers */
-@@ -165,7 +176,10 @@
+@@ -165,7 +174,10 @@
  			if (!(i & 0x01))
  				data = ioread16(fifoaddr);
  
@@ -97,7 +95,7 @@
  		}
  	}
  }
-@@ -216,20 +230,31 @@
+@@ -216,20 +228,30 @@
  		}
  	}
  
@@ -114,9 +112,8 @@
 +	 * first byte goes to the lowest address, as in the r8a66597
 +	 * host driver; in little-endian mode it goes to the highest
 +	 * byte lane. The old code collapsed the big-endian case to
-+	 * offset 0 for every byte. Platdata is used instead of
-+	 * reading CFIFOSEL back, because this helper also serves
-+	 * the D0/D1 FIFOs.
++	 * offset 0 for every byte. BIGEND is set from the same
++	 * platdata.
 +	 */
 +	if (r8a66597->pdata->on_chip)
 +		adj = 0x03; /* 32-bit wide */

@@ -17,16 +17,17 @@
  * touched. Not confirmed on the real device.
  *
  * USB function controller at 0xa4d80000 (P2), INTEVT 0xa20. This is the
- * SH7724 USB0 assignment (arch/sh/boards/mach-kfr2r09 registers the same
- * block as an r8a66597_udc gadget), which the DP10 peripheral layout
- * otherwise follows; on the SH7724 that channel is also wired as host
- * and the gadget channel is USB1 at 0xa4d90000/0xa40, so which channel
- * the DP10 micro-USB connector reaches, and whether the firmware leaves
- * the USB clock running, is not confirmed on the real device yet
- * (docs/linux/linux-hw-notes.md). The register file is the R8A66597 /
- * USBHS one, so the existing r8a66597_udc driver is used as-is, with
- * g_ether (CDC ECM) on top. PIO only: no DMA channel assignment is
- * known, so sudmac stays off.
+ * SH7724 USB0 assignment, which arch/sh/boards/mach-kfr2r09 registers as
+ * an r8a66597_udc gadget. That the DP10 uses the same one is an
+ * assumption: its interrupt controller has the SH7724 layout, but some
+ * sources differ. Other SH7724 boards (mach-ecovec24) use USB0 as host
+ * and USB1 (0xa4d90000, 0xa40) as gadget, so which channel the DP10
+ * micro-USB connector reaches, and whether the firmware leaves the USB
+ * clock running, is not confirmed on the real device yet
+ * (docs/linux/linux-hw-notes.md). The r8a66597_udc driver needs
+ * linux/patches/0003 to work on this big-endian CPU; g_ether (CDC ECM)
+ * runs on top. PIO only: no DMA channel assignment is known, so sudmac
+ * stays off.
  */
 static struct r8a66597_platdata dp10_usb_data = {
 	.on_chip	= 1,
