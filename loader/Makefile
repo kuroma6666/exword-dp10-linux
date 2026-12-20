@@ -84,6 +84,6 @@ $(O)/dp10ldh.d01: $(O)/dp10ldh.elf
 	$(ELF2D01) -m dp10ldh $< $@
 
 clean:
-	rm -rf $(O)
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" 1 "$(O)" "$(O)"
 
 .PHONY: all clean check-font dev

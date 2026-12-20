@@ -7,7 +7,7 @@
 #   make all      loader と kimg
 #   make check-font  画面のフォントの表とフォントマップの SVG が、字形の絵と一致することを確かめる(make loader も確かめる)
 #   make check-kimg-header  ローダの kimg のヘッダの検査を、ホストの gcc(HOSTCC)で試験する(SDK は要らない)
-#   make clean    $(O)/loader と、カーネルの成果物($(O)/linux/out)を消す(取得物と toolchain は残す)
+#   make clean    $(O)/loader と、カーネルの成果物($(LX)/out)と、展開済みのカーネルソース($(LX)/dp10)を消す(取得物と toolchain は残す)
 #   make distclean  $(O) 全体を消す(toolchain の再作成に 1 時間前後かかる)
 # 変数:
 #   EXWORD  SDK(devkitSH4、elf2d01)のルート。既定 /opt/exword。コンパイラとツールの場所としてだけ使い、何も書かない
@@ -49,9 +49,9 @@ kimg: kernel
 	bash $(TOP)/linux/build.sh kimg
 
 clean:
-	rm -rf $(O)/loader $(LX)/out $(LX)/dp10
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" 2 "$(O)" "$(LX)" "$(O)/loader" "$(LX)/out" "$(LX)/dp10"
 
 distclean:
-	rm -rf $(O)
+	sh $(TOP)/tools/guarded_rm.sh "$(TOP)" 1 "$(O)" "$(O)"
 
 .PHONY: all check-font check-kimg-header loader loader-dev toolchain kernel kimg clean distclean
