@@ -24,11 +24,10 @@ static struct clk dp10_cpu_clk = {
 #ifdef CONFIG_SH_DP10_SDHI
 /*
  * SDHI input clock. The peripheral clock is not decoded either (the CPG is
- * left as the firmware set it), so this is a placeholder rate that only
- * bounds the card clock the driver asks for; the divider register it
- * programs is what would matter on the real device. The real input
- * frequency is unconfirmed, so the actual card clock may differ from
- * what the driver intends.
+ * left as the firmware set it), so this rate is a placeholder. The driver
+ * derives the maximum and minimum card clock and the divider it programs
+ * from it. If the real input clock is faster, the card clock is faster by
+ * the same ratio and may exceed the SD specification.
  */
 #define DP10_SDHI_CLK_HZ_PLACEHOLDER	50000000UL
 

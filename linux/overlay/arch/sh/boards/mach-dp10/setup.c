@@ -32,7 +32,9 @@
  * not wired, a card may go undetected or appear read-only. Mount
  * read-only until the real wiring is known. The tmio core always
  * allows a 4-bit bus, so DAT1-3 are used when the card supports it.
- * SD high-speed timing is not advertised and SDIO is disabled.
+ * SD high-speed timing is not advertised and SDIO is disabled. MMC is
+ * disabled too, so that an internal eMMC is not attached as a writable
+ * disk if the assumed block turns out to be wired to it.
  *
  * This whole block is compiled out unless CONFIG_SH_DP10_SDHI is
  * explicitly enabled; the default kernel never registers the device
@@ -40,7 +42,7 @@
  */
 static struct tmio_mmc_data dp10_sdhi_data = {
 	.capabilities	= MMC_CAP_NEEDS_POLL,
-	.capabilities2	= MMC_CAP2_NO_SDIO,
+	.capabilities2	= MMC_CAP2_NO_SDIO | MMC_CAP2_NO_MMC,
 	.ocr_mask	= MMC_VDD_32_33 | MMC_VDD_33_34,
 };
 
