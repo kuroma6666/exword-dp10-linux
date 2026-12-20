@@ -27,6 +27,9 @@
 #include <linux/jiffies.h>
 #include <linux/minmax.h>
 #include <linux/platform_device.h>
+#ifdef CONFIG_DP10_KEY_IRQ
+#include <linux/sh_intc.h>
+#endif
 #include <linux/slab.h>
 #ifdef CONFIG_DP10_KEY_IRQ
 #include <linux/spinlock.h>
@@ -50,7 +53,7 @@
 #define KY_FLAG_ACK	0x7e00
 #define POLL_MS		20
 #ifdef CONFIG_DP10_KEY_IRQ
-#define KY_IRQ		95	/* INTEVT 0xbe0 >> 5, registered as KEY in setup-dp10.c */
+#define KY_IRQ		evt2irq(0xbe0)	/* KEY in setup-dp10.c */
 #define FALLBACK_POLL_MS	500	/* safety net while interrupt-driven */
 #define KY_STORM_LIMIT	100	/* changeless interrupts before giving up */
 #define KY_SERVICE_PASSES	8	/* bound on re-reads after acknowledging */
@@ -193,19 +196,15 @@ static void dp10_keys_scan(struct dp10_keys *dk, const u16 *now)
  * driver always wrote; without the low byte a level interrupt request
  * would stay asserted.
  *
- * Order matters, and neither order is race-free on its own:
- *  - Reading the words before acknowledging means a change that lands
- *    between the read and the acknowledgement has its flag cleared by
- *    that acknowledgement. The re-read pass after the acknowledgement
- *    catches it, because the result words themselves still show it.
- *  - Acknowledging first would lose the flag for a change whose words
- *    are not yet visible to the following read.
- * So each pass reads, acknowledges exactly the low-byte flags it saw
- * (never flags that arrived after the flag read), and repeats until a
- * whole pass sees no change. The pass count is bounded so a scanner
- * that keeps changing (or a flag that never drops) cannot livelock the
- * interrupt handler; anything left over is picked up by the fallback
- * poll, and a request that never drops is handled by the storm limit.
+ * Each pass acknowledges first and reads the words afterwards, so the
+ * words are always read after the last acknowledgement: a change that
+ * lands before the read is in the words, and one that lands after it
+ * leaves its flag set for the next interrupt. Only the low-byte flags
+ * that were read are cleared. Another pass is made while a flag is set
+ * after the read. The pass count is bounded so that a flag that never
+ * drops cannot livelock the interrupt handler; the storm limit handles
+ * that case. This assumes that the scanner updates the words no later
+ * than the flag, which is not confirmed on hardware.
  *
  * Returns true if any pass reported a key change. Caller must not hold
  * dk->lock; this takes it, serialising the interrupt handler against
@@ -223,18 +222,14 @@ static bool dp10_keys_service(struct dp10_keys *dk)
 	for (pass = 0; pass < KY_SERVICE_PASSES; pass++) {
 		u16 flag;
 
-		for (k = 0; k < KY_WORDS; k++)
-			now[k] = __raw_readw(KY_REG(2 * k));
 		flag = __raw_readw(KY_REG(KY_FLAG));
 		__raw_writew(KY_FLAG_ACK | (flag & KY_FLAG_CLEAR_LOW),
 			     KY_REG(KY_FLAG));
-		/* Always re-read at least once after acknowledging: a change
-		 * between the word read and the flag read is in the flag that
-		 * was just cleared but not in the words just scanned, so a
-		 * changeless first pass does not prove nothing happened. */
+		for (k = 0; k < KY_WORDS; k++)
+			now[k] = __raw_readw(KY_REG(2 * k));
 		if (dp10_keys_scan(dk, now))
 			changed = true;
-		else if (pass)
+		if (!(__raw_readw(KY_REG(KY_FLAG)) & KY_FLAG_CLEAR_LOW))
 			break;
 	}
 	spin_unlock_irqrestore(&dk->lock, flags);
@@ -244,29 +239,25 @@ static bool dp10_keys_service(struct dp10_keys *dk)
 static irqreturn_t dp10_keys_irq(int irq, void *dev_id)
 {
 	struct dp10_keys *dk = dev_id;
+	bool changed = dp10_keys_service(dk);
 	bool give_up = false;
 	unsigned long flags;
 
-	if (dp10_keys_service(dk)) {
-		spin_lock_irqsave(&dk->lock, flags);
+	spin_lock_irqsave(&dk->lock, flags);
+	if (changed) {
 		dk->storm = 0;
-		spin_unlock_irqrestore(&dk->lock, flags);
-	} else {
-		spin_lock_irqsave(&dk->lock, flags);
-		if (dk->irq_ok && ++dk->storm >= KY_STORM_LIMIT) {
-			dk->irq_ok = false;
-			give_up = true;
-		}
-		spin_unlock_irqrestore(&dk->lock, flags);
-	}
-	if (give_up) {
+	} else if (dk->irq_ok && ++dk->storm >= KY_STORM_LIMIT) {
 		/* The request is not dropping: stop taking it and poll. */
+		dk->irq_ok = false;
+		give_up = true;
 		disable_irq_nosync(KY_IRQ);
 		mod_timer(&dk->poll,
 			  jiffies + max(1UL, msecs_to_jiffies(POLL_MS)));
+	}
+	spin_unlock_irqrestore(&dk->lock, flags);
+	if (give_up)
 		pr_warn("dp10-keys: interrupt storm, falling back to %d ms polling\n",
 			POLL_MS);
-	}
 	return IRQ_HANDLED;
 }
 
@@ -277,13 +268,12 @@ static void dp10_keys_poll(struct timer_list *t)
 	unsigned int ms;
 
 	dp10_keys_service(dk);
-	/* Read irq_ok after servicing, under the lock, so a storm give-up
-	 * that raced this poll is not overwritten with the slow interval
-	 * for more than the one already-pending period. */
+	/* Rearm under the lock, so that this cannot replace the short interval
+	 * that the interrupt handler sets when it gives up. */
 	spin_lock_irqsave(&dk->lock, flags);
 	ms = dk->irq_ok ? FALLBACK_POLL_MS : POLL_MS;
-	spin_unlock_irqrestore(&dk->lock, flags);
 	mod_timer(&dk->poll, jiffies + max(1UL, msecs_to_jiffies(ms)));
+	spin_unlock_irqrestore(&dk->lock, flags);
 }
 #else
 static void dp10_keys_poll(struct timer_list *t)
@@ -357,13 +347,14 @@ static int dp10_keys_probe(struct platform_device *pdev)
 
 	/* take the current state as the baseline: keys held now are not reported as presses */
 	dp10_keys_hw_init();
+#ifdef CONFIG_DP10_KEY_IRQ
+	/* Drop old flags before the baseline is read, so that a change after
+	 * the baseline still has its flag when the interrupt is enabled. */
+	__raw_writew(KY_FLAG_ACK | KY_FLAG_CLEAR_LOW, KY_REG(KY_FLAG));
+#endif
 	for (k = 0; k < KY_WORDS; k++)
 		dk->prev_words[k] = __raw_readw(KY_REG(2 * k));
-#ifdef CONFIG_DP10_KEY_IRQ
-	/* Drop any flag left over from before the baseline, so enabling the
-	 * interrupt does not immediately fire for a pre-baseline state. */
-	__raw_writew(KY_FLAG_ACK | KY_FLAG_CLEAR_LOW, KY_REG(KY_FLAG));
-#else
+#ifndef CONFIG_DP10_KEY_IRQ
 	__raw_writew(KY_FLAG_ACK, KY_REG(KY_FLAG));
 #endif
 
@@ -371,22 +362,26 @@ static int dp10_keys_probe(struct platform_device *pdev)
 	if (ret)
 		return ret;
 #ifdef CONFIG_DP10_KEY_IRQ
-	/* Register first, request second: the handler reports input events,
-	 * so the input device must already be live when it can run. */
+	/* The handler reports input events and counts storms, and its way out
+	 * is the poll timer, so all three are ready before the request. */
+	dk->irq_ok = true;
+	mod_timer(&dk->poll, jiffies + max(1UL, msecs_to_jiffies(FALLBACK_POLL_MS)));
 	ret = request_irq(KY_IRQ, dp10_keys_irq, 0, "dp10-keys", dk);
 	if (ret) {
+		unsigned long flags;
+
 		dev_warn(&pdev->dev,
 			 "key interrupt request failed (%d), polling every %d ms\n",
 			 ret, POLL_MS);
+		spin_lock_irqsave(&dk->lock, flags);
+		dk->irq_ok = false;
+		mod_timer(&dk->poll, jiffies + max(1UL, msecs_to_jiffies(POLL_MS)));
+		spin_unlock_irqrestore(&dk->lock, flags);
 	} else {
-		dk->irq_ok = true;
-	}
-	mod_timer(&dk->poll, jiffies + max(1UL, msecs_to_jiffies(
-		dk->irq_ok ? FALLBACK_POLL_MS : POLL_MS)));
-	if (dk->irq_ok)
 		dev_info(&pdev->dev,
 			 "key scanner ready (experimental irq %d, fallback polling every %d ms)\n",
 			 KY_IRQ, FALLBACK_POLL_MS);
+	}
 #else
 	mod_timer(&dk->poll, jiffies + max(1UL, msecs_to_jiffies(POLL_MS)));
 	dev_info(&pdev->dev, "key scanner ready (polling every %d ms)\n", POLL_MS);
