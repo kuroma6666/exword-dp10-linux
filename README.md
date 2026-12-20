@@ -53,7 +53,7 @@ SoC の型番を断定するものではない。
   - 診断用の表示を出さない構成である。
   - 文字を入力でき、`ls` と `uname -a` を実行できた。
   - 日付は 2026-12-01 である。所有者が画面で見た。
-  - 確かめたキーは、この 2 つのコマンドに使う小文字・空白・`-` と決定だけである。
+  - 確かめたキーは、この 2 つのコマンドに使う小文字と決定だけである。空白と `-` は入力できたが、どのキーで打ったか記録が無く、キーは未特定である。
   - ほかのキーは確かめていない。
 
 ## 目次
@@ -86,6 +86,9 @@ SoC の型番を断定するものではない。
   - SD が無いときに OS（ライブラリー）へ戻る経路。表示は `OPEN NG`。
   - 本体の和を壊したカーネルで、`RESET REQUIRED` を出して止まる経路。
   - 起動の前後で、SD への書込みは検出されなかった。
+  - 上の 3 経路は 2026-12-05 の作業用ビルドで見た。
+    - 公開ソースから作った版で動かしたのは、照合を通って起動する経路だけである。
+    - `OPEN NG` と和の不一致で止まる経路は、公開版では動かしていない。
   - 根拠: [linux-kernel-load.md](docs/linux/linux-kernel-load.md) 9.4 節。
 - 入口の戻り値: OS が終了とみなすのは -2 だけである。
   - OS の呼び出し側を静的に確認した。
@@ -99,8 +102,9 @@ SoC の型番を断定するものではない。
 ### 一部だけ確かめたこと
 
 - キー: ポーリング構成で `ls` と `uname -a` が打てた。
-  - 確かめたのは、これらに使う小文字・空白・`-` と決定だけである。
+  - 確かめたのは、これらに使う小文字と決定だけである。
     - 小文字は l s u n a m e である。
+    - 空白と `-` は入力できたが、打ったキーは未特定である。
   - 全 50 キーのうち、ほかは確かめていない。
   - キー初期化の書込みを 3 本省いた構成は、2026-12-06 に試した。
     - 確かめたのは、`l`、`s` と決定だけである。
@@ -134,7 +138,12 @@ SoC の型番を断定するものではない。
   - 表に無い機種・版での実機の動作。旧世代の DP9 を含む。
   - 根拠: [linux-kernel-load.md](docs/linux/linux-kernel-load.md) 9.5 節。
 - 長時間の動作: 約 6 秒より長く動かしていない。
-  - 根拠: [linux-port.md](docs/linux/linux-port.md) 7 節。
+  - 画面の書込みを省いた版で 30 秒間画面が変わらなかった観測は、起動したことの確認ではない。
+  - 根拠: [linux-port.md](docs/linux/linux-port.md) 2・7 節。
+- 公開版ローダの失敗経路: `OPEN NG` と和の不一致で止まる経路は、2026-12-05 の作業用ビルドで見ただけである。
+  - 根拠: [linux-kernel-load.md](docs/linux/linux-kernel-load.md) 9.4 節。
+- キーの同定: 空白と `-` を打ったキー、b・symbol・S5.8・S6.8 の役割は未確認である。
+  - 根拠: [dp10-keymap.md](docs/linux/dp10-keymap.md) 3・5 節。
 - Linux からの SD: ローダは SD のルートから読めた。
   - Linux の SD ドライバは未実装である。
   - rootfs は initramfs のみである。
@@ -263,9 +272,11 @@ SoC の型番を断定するものではない。
   - ここで書く知見は、この 2 台から得た。
   - DATAPLUS 10 の他の機種や個体に当てはまるとは限らない。
   - カーネルの確認の大半は XD-Y6500 の結果である。
-  - XD-JTY6030 で確かめたのは次の 3 つである。
-    - 照合つきローダの起動と `dp10#` までの到達、`ls`・`uname -a`。
-    - キー初期化を最小化した試験用カーネルでの起動と `ls`。
+  - XD-JTY6030 で確かめたのは次のとおりである。
+    - 照合つきローダの起動と `dp10#` までの到達、`ls`・`uname -a`（2026-12-05、作業用ビルド）。
+    - 版の表に行が無いときに断って OS へ戻る経路、`OPEN NG` で OS へ戻る経路、和の不一致で止まる経路（2026-12-05、作業用ビルド）。
+    - 公開ソースから作ったローダでの起動（2026-12-06）。
+    - キー初期化を最小化した試験用カーネルでの起動と `ls`（2026-12-06）。
 - ローダ `dp10ldh` は、起動の前に機種と FW 版を照合する。
   - 解析済みの 2 つの版以外では先へ進まず、本体へ戻る。
   - 版が不明な DP10 形では、戻る前に画面へ赤い 1 行を描く。
@@ -348,7 +359,8 @@ SoC の型番を断定するものではない。
   - Timer interrupts.
   - Keyboard input by 20 ms polling from boot, with no diagnostic overlay.
     - Typing `ls` and `uname -a` worked.
-    - Only the lowercase letters, space, hyphen and Enter used by those two commands were confirmed.
+    - Only the lowercase letters and Enter used by those two commands were confirmed.
+    - Space and hyphen were typed, but which keys produced them was not recorded.
   - A stall seen when reading keys by interrupt is unexplained.
     - It is avoided by polling.
 - The loader variant `dp10ldh` checks the model and firmware version before doing anything else.
@@ -356,6 +368,9 @@ SoC の型番を断定するものではない。
   - It returns to the OS on a mismatch.
     - It draws one red line first when the unit looks like a DP10 but is not in the table.
   - It booted to the shell on both units.
+  - The failure paths (no SD card, checksum mismatch) were seen on 2026-12-05 with a work build, not with a build from the published sources.
+  - The published-source build was only run on the successful boot path (2026-12-06).
+  - The current kernel with both the screen and key minimizations has not been run on hardware.
   - An earlier build that returned -12 hung the XD-JTY6030.
   - A build that returned -2 went back to the library.
   - Other return values were not tried.
