@@ -155,8 +155,7 @@ int kimg_load(void) {
     ksize = staged_hdr[3];
     kdst = staged_hdr[4];
     kentry = staged_hdr[5];
-    if (magic0 != KIMG_MAGIC0 || magic1 != KIMG_MAGIC1 || staged_hdr[2] != KIMG_VERSION || ksize + KIMG_HEADER_BYTES != (u32)size || kdst < RAM_PHYS ||
-        kdst + ksize > VRAM_PHYS || (kentry & 0xE0000000u) != 0x80000000u) {
+    if (!kimg_header_ok(magic0, magic1, staged_hdr[2], ksize, kdst, kentry, (u32)size)) {
         con_puts("HDR NG magic ");
         con_put_hex32(magic0);
         con_flush_line(CON_COL_NG);
@@ -271,8 +270,7 @@ int kimg_load(void) {
     ksize = mmio_read32(KIMG_STAGING_P2 + 0x0C);
     kdst = mmio_read32(KIMG_STAGING_P2 + 0x10);
     kentry = mmio_read32(KIMG_STAGING_P2 + 0x14);
-    if (magic0 != KIMG_MAGIC0 || magic1 != KIMG_MAGIC1 || mmio_read32(KIMG_STAGING_P2 + 8) != KIMG_VERSION || ksize + KIMG_HEADER_BYTES != (u32)size ||
-        kdst < RAM_PHYS || kdst + ksize > VRAM_PHYS || (kentry & 0xE0000000u) != 0x80000000u) {
+    if (!kimg_header_ok(magic0, magic1, mmio_read32(KIMG_STAGING_P2 + 8), ksize, kdst, kentry, (u32)size)) {
         con_puts("HDR NG magic ");
         con_put_hex32(magic0);
         con_flush_line(CON_COL_NG);

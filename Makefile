@@ -6,6 +6,7 @@
 #   make kimg     kimg($(O)/linux/out/dp10.kimg)を作る
 #   make all      loader と kimg
 #   make check-font  画面のフォントの表とフォントマップの SVG が、字形の絵と一致することを確かめる(make loader も確かめる)
+#   make check-kimg-header  ローダの kimg のヘッダの検査を、ホストの gcc(HOSTCC)で試験する(SDK は要らない)
 #   make clean    $(O)/loader と、カーネルの成果物($(O)/linux/out)を消す(取得物と toolchain は残す)
 #   make distclean  $(O) 全体を消す(toolchain の再作成に 1 時間前後かかる)
 # 変数:
@@ -19,12 +20,18 @@ TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 EXWORD ?= /opt/exword
 O ?= $(TOP)/build
 LX ?= $(O)/linux
+HOSTCC ?= gcc
 export EXWORD O LX
 
 all: loader kimg
 
 check-font:
 	python3 $(TOP)/tools/gen_font5x7.py --check
+
+check-kimg-header:
+	@mkdir -p $(O)/host
+	$(HOSTCC) -std=gnu17 -Wall -Wextra -Werror -I$(TOP)/include $(TOP)/loader/stage1/kimg_header_test.c -o $(O)/host/kimg_header_test
+	$(O)/host/kimg_header_test
 
 loader:
 	$(MAKE) -f $(TOP)/loader/Makefile TOP=$(TOP) EXWORD=$(EXWORD) O=$(O)/loader
@@ -47,4 +54,4 @@ clean:
 distclean:
 	rm -rf $(O)
 
-.PHONY: all check-font loader loader-dev toolchain kernel kimg clean distclean
+.PHONY: all check-font check-kimg-header loader loader-dev toolchain kernel kimg clean distclean
