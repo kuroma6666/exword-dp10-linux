@@ -88,12 +88,9 @@ check_prep_stamp() {
 # 依存関係で落とされた設定に気付かないままビルドが進むので、行を表示して止める。
 check_fragment() {
     local config=$1 line missing=0
-    while IFS= read -r line; do
+    while IFS= read -r line || [ -n "$line" ]; do
         case $line in
-            CONFIG_*=*)
-                grep -qxF "$line" "$config" || { echo "dp10.fragment の行が .config に残っていません: $line" >&2; missing=1; }
-                ;;
-            '# CONFIG_'*' is not set')
+            CONFIG_*=* | '# CONFIG_'*' is not set')
                 grep -qxF "$line" "$config" || { echo "dp10.fragment の行が .config に残っていません: $line" >&2; missing=1; }
                 ;;
         esac
@@ -106,7 +103,6 @@ prep_kernel() {
     # 不完全なソースのままビルドが進まないようにする(前の記録も先に消す)
     rm -f "$(dirname "$KSRC")/.prep-stamp"
     fetch "$LINUX_URL" "linux-$KVER.tar.xz" "$SHA256_KERNEL"
-    rm -rf "$KSRC"
     mkdir -p "$(dirname "$KSRC")"
     tar -C "$(dirname "$KSRC")" -xf "$LX/linux-$KVER.tar.xz"
     mv "$(dirname "$KSRC")/linux-$KVER" "$KSRC"
@@ -118,7 +114,8 @@ prep_kernel() {
 
 do_kernel() {
     [ -x "$BR_OUT/host/bin/sh4aeb-buildroot-linux-musl-gcc" ] || { echo "toolchain が無い: $BR_OUT(先に bash linux/build.sh toolchain。または LX に作成済みの場所を指定)" >&2; exit 1; }
-    if [ -d "$KSRC/arch/sh/boards/mach-dp10" ]; then
+    # 途中で失敗した展開も含め、ソースがあれば必ず照合する(記録が無ければ止まる)
+    if [ -e "$KSRC" ]; then
         check_prep_stamp
     else
         prep_kernel
