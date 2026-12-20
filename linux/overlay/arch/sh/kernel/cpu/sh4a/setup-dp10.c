@@ -5,6 +5,8 @@
  * The INTC has the layout of the SH7724, but the sources differ. Only sources with a known
  * assignment are described, and of those only TMR0 (clock event) has been exercised on the
  * real device. See docs/linux/linux-hw-notes.md.
+ * The exception is the experimental CONFIG_SH_DP10_SDHI (default off), which adds an SDHI
+ * source whose assignment is assumed.
  */
 #include <linux/init.h>
 #include <linux/sh_intc.h>
@@ -19,6 +21,7 @@ enum {
 	KEY, LCDC, RTC_PRI,
 #ifdef CONFIG_SH_DP10_SDHI
 	SDHI,
+	ENABLED,
 #endif
 };
 
@@ -40,10 +43,7 @@ static struct intc_vect vectors[] __initdata = {
 	/* SDHI: SH7724 SDHI1 assignment, not confirmed on the real device.
 	 * The INTC core redirects the second and third vector to the first,
 	 * which is the one the driver requests.
-	 * The SH7724 table has no mask entry named SDHI1, but it
-	 * force-enables the three low bits of IMR0 at boot. That is not
-	 * done here, because those bits may belong to another source on
-	 * the DP10. If no SDHI interrupt arrives, look at IMR0 first. */
+	 * The mask bits are handled by ENABLED in mask_registers. */
 	INTC_VECT(SDHI, 0x4e0),
 	INTC_VECT(SDHI, 0x500),
 	INTC_VECT(SDHI, 0x520),
@@ -51,6 +51,14 @@ static struct intc_vect vectors[] __initdata = {
 };
 
 static struct intc_mask_reg mask_registers[] __initdata = {
+#ifdef CONFIG_SH_DP10_SDHI
+	/* The loader masks every source in IMR0-12, so something has to unmask
+	 * SDHI. SH7724 force-enables these three bits at boot and has no entry
+	 * named SDHI1; that they belong to its three SDHI1 vectors is inferred,
+	 * and that the DP10 matches is an assumption. */
+	{ 0xa4080080, 0xa40800c0, 8, /* IMR0 / IMCR0 */
+	  { 0, 0, 0, 0, 0, ENABLED, ENABLED, ENABLED } },
+#endif
 	{ 0xa4080088, 0xa40800c8, 8, /* IMR2 / IMCR2 */
 	  { 0, 0, 0, 0, 0, 0, 0, TMR3 } },
 	{ 0xa4080094, 0xa40800d4, 8, /* IMR5 / IMCR5 */
@@ -86,6 +94,9 @@ static struct intc_prio_reg prio_registers[] __initdata = {
 
 static struct intc_desc intc_desc __initdata = {
 	.name = "dp10",
+#ifdef CONFIG_SH_DP10_SDHI
+	.force_enable = ENABLED,
+#endif
 	.hw = INTC_HW_DESC(vectors, NULL, mask_registers, prio_registers,
 			   NULL, NULL),
 };
