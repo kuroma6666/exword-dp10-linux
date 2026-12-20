@@ -28,3 +28,10 @@ CONFIG_FB_DEVICE=y
 CONFIG_FRAMEBUFFER_CONSOLE=y
 CONFIG_INPUT=y
 CONFIG_FB=y
+# Experimental microSD (SDHI) support is opt-in and not verified on real
+# hardware; see CONFIG_SH_DP10_SDHI in mach-dp10/Kconfig. It stays off in
+# this fragment: enabling it probes an assumed register block. To test it
+# deliberately, change the next line to =y and add partition/filesystem
+# options (CONFIG_MSDOS_PARTITION, CONFIG_EXT4_FS / CONFIG_VFAT_FS,
+# CONFIG_NLS) as needed.
+# CONFIG_SH_DP10_SDHI is not set

@@ -17,6 +17,9 @@ enum {
 	IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7,
 	TMR0, TMR1, TMR2, TMR3, TMR4,
 	KEY, LCDC, RTC_PRI,
+#ifdef CONFIG_SH_DP10_SDHI
+	SDHI,
+#endif
 };
 
 static struct intc_vect vectors[] __initdata = {
@@ -33,6 +36,16 @@ static struct intc_vect vectors[] __initdata = {
 	INTC_VECT(TMR1, 0xc20),
 	INTC_VECT(TMR2, 0xc40),
 	INTC_VECT(TMR4, 0xd00),
+#ifdef CONFIG_SH_DP10_SDHI
+	/* SDHI: SH7724 SDHI1 assignment, not confirmed on the real device.
+	 * SH7724 also lists INTEVT 0x500 and 0x520 for SDHI1; only the
+	 * vector the driver requests is described here. There is no mask
+	 * register entry for SDHI1 on SH7724, so none is described either:
+	 * inventing one (e.g. an IMR0 bit) could unmask an unrelated
+	 * source. If the real DP10 masks this source somewhere, the
+	 * interrupt simply never arrives until that is found. */
+	INTC_VECT(SDHI, 0x4e0),
+#endif
 };
 
 static struct intc_mask_reg mask_registers[] __initdata = {
@@ -56,7 +69,14 @@ static struct intc_prio_reg prio_registers[] __initdata = {
 	{ 0xa4080014, 0, 16, 4, /* IPRF */ { KEY, 0, 0, 0 } },
 	{ 0xa4080018, 0, 16, 4, /* IPRG */ { 0, TMR1, TMR2, 0 } },
 	{ 0xa4080020, 0, 16, 4, /* IPRI */ { TMR4, 0, 0, 0 } },
-	{ 0xa4080024, 0, 16, 4, /* IPRJ */ { TMR0, 0, 0, 0 } },
+	{ 0xa4080024, 0, 16, 4, /* IPRJ */
+	  { TMR0, 0, 0,
+#ifdef CONFIG_SH_DP10_SDHI
+	    SDHI
+#else
+	    0
+#endif
+	  } },
 	{ 0xa4080028, 0, 16, 4, /* IPRK */ { RTC_PRI, 0, 0, 0 } },
 	{ 0xa4140010, 0, 32, 4, /* INTPRI00 */
 	  { IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7 } },

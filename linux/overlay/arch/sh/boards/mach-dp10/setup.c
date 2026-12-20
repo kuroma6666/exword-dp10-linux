@@ -5,6 +5,73 @@
 #include <asm/machvec.h>
 #include "dp10.h"
 
+#ifdef CONFIG_SH_DP10_SDHI
+#include <linux/mmc/host.h>
+#include <linux/platform_data/tmio.h>
+#include <linux/platform_device.h>
+#include <linux/sh_intc.h>
+
+/*
+ * Experimental microSD slot on the SDHI block at 0xa4cf0000 (P2),
+ * INTEVT 0x4e0. This is the SH7724 SDHI1 assignment, which the DP10
+ * peripheral layout otherwise follows; the wiring, interrupt routing,
+ * input clock, card power and pin configuration have not been
+ * confirmed on the real device, and the firmware setup is assumed to
+ * be usable as-is. The MMCIF block at
+ * 0xa4ca0000 is the likely eMMC side and is not described here.
+ *
+ * PIO only: no DMA channel assignment is known, so chan_priv_* stay
+ * NULL, which makes renesas_sdhi_sys_dmac_request_dma() return
+ * without requesting a channel. CONFIG_MMC_SDHI_SYS_DMAC still has
+ * to stay enabled, as that file registers the "sh_mobile_sdhi"
+ * platform driver.
+ *
+ * Card detection is polled and no card-detect or write-protect pin
+ * is described, so the card is assumed read-write; mount read-only
+ * until the real wiring is known. Neither 4-bit bus width nor SD
+ * high-speed timing is advertised, keeping transfers 1-bit at
+ * default speed. SDIO is disabled.
+ *
+ * This whole block is compiled out unless CONFIG_SH_DP10_SDHI is
+ * explicitly enabled; the default kernel never registers the device
+ * and never touches these registers.
+ */
+static struct tmio_mmc_data dp10_sdhi_data = {
+	.capabilities	= MMC_CAP_NEEDS_POLL,
+	.capabilities2	= MMC_CAP2_NO_SDIO,
+	.ocr_mask	= MMC_VDD_32_33 | MMC_VDD_33_34,
+};
+
+static struct resource dp10_sdhi_resources[] = {
+	{
+		.name	= "SDHI",
+		.start	= 0x04cf0000,
+		.end	= 0x04cf00ff,
+		.flags	= IORESOURCE_MEM,
+	}, {
+		.start	= evt2irq(0x4e0),
+		.flags	= IORESOURCE_IRQ,
+	},
+};
+
+static struct platform_device dp10_sdhi_device = {
+	.name		= "sh_mobile_sdhi",
+	.id		= 0,
+	.num_resources	= ARRAY_SIZE(dp10_sdhi_resources),
+	.resource	= dp10_sdhi_resources,
+	.dev		= {
+		.platform_data = &dp10_sdhi_data,
+	},
+};
+
+static int __init dp10_sdhi_init(void)
+{
+	pr_warn("DP10 SDHI: experimental, not verified on real hardware\n");
+	return platform_device_register(&dp10_sdhi_device);
+}
+device_initcall(dp10_sdhi_init);
+#endif /* CONFIG_SH_DP10_SDHI */
+
 static void __init dp10_setup(char **cmdline_p)
 {
 	dp10_early_console_init();

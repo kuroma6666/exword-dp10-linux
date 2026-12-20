@@ -20,8 +20,27 @@ static struct clk dp10_cpu_clk = {
 	.rate = DP10_CPU_CLK_HZ_PLACEHOLDER,
 };
 
+#ifdef CONFIG_SH_DP10_SDHI
+/*
+ * SDHI input clock. The peripheral clock is not decoded either (the CPG is
+ * left as the firmware set it), so this is a placeholder rate that only
+ * bounds the card clock the driver asks for; the divider register it
+ * programs is what would matter on the real device. The real input
+ * frequency is unconfirmed, so the actual card clock may differ from
+ * what the driver intends.
+ */
+#define DP10_SDHI_CLK_HZ_PLACEHOLDER	50000000UL
+
+static struct clk dp10_sdhi_clk = {
+	.rate = DP10_SDHI_CLK_HZ_PLACEHOLDER,
+};
+#endif
+
 static struct clk_lookup lookups[] = {
 	CLKDEV_CON_ID("cpu_clk", &dp10_cpu_clk),
+#ifdef CONFIG_SH_DP10_SDHI
+	CLKDEV_DEV_ID("sh_mobile_sdhi.0", &dp10_sdhi_clk),
+#endif
 };
 
 int __init arch_clk_init(void)
