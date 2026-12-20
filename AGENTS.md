@@ -11,7 +11,7 @@ Read `CONTRIBUTING.md` first. It takes precedence over this file. Its limits app
 - If this session has read disassembly, prefer writing a behavioral description and leaving the code to a separate session.
 - Do not state that the SoC is an SH7734. The part number is not determined. See `docs/spec/soc-identification.md`.
 - Keep `SPDX-License-Identifier` lines, and add one to new source files. Licenses by directory are in `README.md`. Read `third_party/README.md` before copying in third-party code.
-- `make loader` builds the loader and checks the font tables. To change the font, edit `loader/stage1/font5x7.glyphs`, then run `python3 tools/gen_font5x7.py`.
+- `make loader` builds only the verifying loader `dp10ldh` and checks the font tables. The non-verifying variants `dp10ldk` and `dp10ldg` are built only by `make loader-dev`; they do not verify the model or firmware version. To change the font, edit `loader/stage1/font5x7.glyphs`, then run `python3 tools/gen_font5x7.py`.
 - `make kimg` builds the kernel image that the loader reads. After changing `linux/patches/`, run `make clean` first: an already extracted source tree is not patched again.
 - There is no CI. A successful build does not show that the code works on a device.
 - Update the Japanese and English parts of `CONTRIBUTING.md` and `README.md` together.

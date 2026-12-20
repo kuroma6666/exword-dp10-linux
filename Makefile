@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # 最上位の入口。ローダ(ステージ 1・ステージ 2・ペイロード)と、Linux カーネルと kimg を作る。
-#   make loader   ローダ 3 変種(dp10ldk、dp10ldg、dp10ldh の .d01)を $(O)/loader に作る
+#   make loader   照合つきローダ(dp10ldh の .d01)だけを $(O)/loader に作る
+#   make loader-dev  照合なしローダ(dp10ldk、dp10ldg の .d01)を $(O)/loader に作る(開発用。機種と FW 版を照合しない)
 #   make kernel   Linux カーネル(linux/build.sh。初回は toolchain も作る)
 #   make kimg     kimg($(O)/linux/out/dp10.kimg)を作る
 #   make all      loader と kimg
@@ -28,6 +29,9 @@ check-font:
 loader:
 	$(MAKE) -f $(TOP)/loader/Makefile TOP=$(TOP) EXWORD=$(EXWORD) O=$(O)/loader
 
+loader-dev:
+	$(MAKE) -f $(TOP)/loader/Makefile TOP=$(TOP) EXWORD=$(EXWORD) O=$(O)/loader dev
+
 toolchain:
 	bash $(TOP)/linux/build.sh toolchain
 
@@ -43,4 +47,4 @@ clean:
 distclean:
 	rm -rf $(O)
 
-.PHONY: all check-font loader toolchain kernel kimg clean distclean
+.PHONY: all check-font loader loader-dev toolchain kernel kimg clean distclean
