@@ -11,7 +11,7 @@ int kimg_load(void);
 /* kimg ヘッダの検査。副作用は無い(MMIO を読まず、値を引数で受け取る)。
    範囲は引き算で比べ、32 bit の折り返しで通らないようにする。
    entry の物理番地が [kdst, kdst + ksize) に入ることも確かめる。
-   本体は 4 の倍数の大きさで、最終位置も 4 の倍数(tools/mkkimg.py が 0 で埋める)。
+   本体の大きさは 4 の倍数(tools/mkkimg.py が 0 で埋める)で、最終位置も 4 の倍数。
    本体は、ローダがキャッシュを追い出す範囲(KERNEL_FLUSH_AREA)の中に収まること。
    zero_page は 0(作らない)か、本体の中の 4 KiB 境界の 4 KiB で、entry を含まない
    (kboot がその 4 KiB を 0 で埋めるため)。 */

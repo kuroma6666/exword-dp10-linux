@@ -90,8 +90,8 @@ ST1 .. PER
 
 note bottom of KIMG
   実機の dp10kern.bin: 2,785,844 B、SUM 540498C4。
-  ヘッダ検査: magic・版 1・size+0x100 == ファイル長・
-  dst >= 0x0C000000 かつ終端 < 0x0CA00000・entry が P1。
+  ヘッダ検査（条件は linux-kernel-load.md 3 節）: magic・版 1・長さ・
+  dst >= 0x0C000000 かつ終端 <= 0x0C800000・entry・ゼロページ。
   dp10ldh はさらに、読み込み後の BODY SUM と +0x1C を比べる（0 なら比べない）
 end note
 @enduml
