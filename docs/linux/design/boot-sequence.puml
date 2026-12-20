@@ -72,7 +72,7 @@ group kimg_load（kimg_load.c）
           dp10ldh では COMMIT の後なので、OS へ戻らず止まる
         end note
         S1 -> SVC : N=56 close
-        S1 -> S1 : 32 bit 語の和 SUM を表示\nヘッダ検査（magic・版・長さ・最終位置・エントリ）
+        S1 -> S1 : 32 bit 語の和 SUM を表示\nヘッダ検査（magic・版・長さ・最終位置・エントリ・ゼロページ）
         alt HDR NG（dp10ldg）
           S1 -> OS #FFE2B3 : OS へ戻る（実機では未観測）
         end
