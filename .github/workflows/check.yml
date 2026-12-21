@@ -21,3 +21,75 @@ jobs:
         run: make check-font
       - name: kimg header check
         run: make check-kimg-header
+
+  # カーネルがビルドできるかだけを見る。実機で動くことは示さない。
+  # バイナリは配らない方針のため、成果物は上げず大きさだけを出す。
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio file flex libelf-dev libssl-dev \
+            python3 rsync unzip wget xz-utils
+      # ツールチェーンと rootfs は deps.lock・defconfig・rootfs-overlay が
+      # 変わらない限り同じものになる。out-br 全体 (6 GB 超) ではなく、
+      # カーネルのビルドが使う host/ と images/ だけを残す。
+      # 取得物 tarball も残すが、使うたびに linux/build.sh が
+      # deps.lock の SHA-256 で照合する。
+      - name: Restore toolchain cache
+        id: toolchain-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            build/linux/out-br/host
+            build/linux/out-br/images
+            build/linux/*.tar.xz
+          key: dp10-toolchain-${{ hashFiles('third_party/deps.lock', 'linux/configs/buildroot_dp10_defconfig', 'linux/rootfs-overlay/**') }}
+      - name: Build toolchain
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        run: bash linux/build.sh toolchain
+      - name: Kernel (default fragment)
+        run: |
+          OUT="$PWD/build/linux/out-default" bash linux/build.sh kernel
+          size=$(stat -c %s build/linux/out-default/vmlinux.bin)
+          echo "default: vmlinux.bin $size bytes" >> "$GITHUB_STEP_SUMMARY"
+      # 実験用の 4 設定を全部有効にした構成。fragment に無効の行が
+      # 無い設定 (その PR にまだ無い機能) は飛ばす。変更は CI の
+      # 作業コピーだけに留め、コミットはしない。
+      - name: Kernel (all experimental options on)
+        run: |
+          fragment=linux/configs/dp10.fragment
+          enable() {
+            if grep -qx "# CONFIG_$1 is not set" "$fragment"; then
+              sed -i "s/^# CONFIG_$1 is not set\$/CONFIG_$1=y/" "$fragment"
+              echo "enabled CONFIG_$1"
+            else
+              echo "skip CONFIG_$1 (not in fragment)"
+            fi
+          }
+          enable DP10_KEY_IRQ
+          enable SH_DP10_USB_ETH
+          if grep -qx 'CONFIG_SH_DP10_USB_ETH=y' "$fragment"; then
+            echo '# CONFIG_USB_ETH_RNDIS is not set' >> "$fragment"
+          fi
+          enable SH_DP10_SDHI
+          if grep -qx 'CONFIG_SH_DP10_SDHI=y' "$fragment"; then
+            cat >> "$fragment" <<'EOF'
+          CONFIG_MSDOS_PARTITION=y
+          CONFIG_EXT4_FS=y
+          CONFIG_VFAT_FS=y
+          CONFIG_NLS=y
+          CONFIG_NLS_CODEPAGE_437=y
+          CONFIG_NLS_ISO8859_1=y
+          EOF
+          fi
+          enable SH_DP10_TOUCH
+          OUT="$PWD/build/linux/out-all-on" bash linux/build.sh kernel
+          size=$(stat -c %s build/linux/out-all-on/vmlinux.bin)
+          echo "all-on: vmlinux.bin $size bytes" >> "$GITHUB_STEP_SUMMARY"
