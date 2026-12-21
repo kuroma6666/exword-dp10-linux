@@ -25,7 +25,8 @@ jobs:
   # カーネルがビルドできるかだけを見る。実機で動くことは示さない。
   # バイナリは配らない方針のため、成果物は上げず大きさだけを出す。
   kernel:
-    runs-on: ubuntu-latest
+    # ツールチェーンをキャッシュするので、ホストの版を固定し、その名前をキーに入れる。
+    runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,7 +44,7 @@ jobs:
       # 取得物 tarball も残すが、使うたびに linux/build.sh が
       # deps.lock の SHA-256 で照合する。
       # キーには、ツールチェーンと rootfs を決める入力（build.sh の手順を含む）と
-      # runner のイメージを入れる。作った直後に保存し、後のカーネルの
+      # runner の版（ubuntu-24.04）を入れる。同じ版の中のイメージの更新では作り直さない。作った直後に保存し、後のカーネルの
       # ビルドが失敗しても作り直さずに済むようにする。
       - name: Restore toolchain cache
         id: toolchain-cache
@@ -53,7 +54,7 @@ jobs:
             build/linux/out-br/host
             build/linux/out-br/images
             build/linux/*.tar.xz
-          key: dp10-toolchain-${{ runner.os }}-${{ env.ImageOS }}-${{ hashFiles('third_party/deps.lock', 'linux/build.sh', 'linux/configs/buildroot_dp10_defconfig', 'linux/rootfs-overlay/**') }}
+          key: dp10-toolchain-ubuntu-24.04-${{ hashFiles('third_party/deps.lock', 'linux/build.sh', 'linux/configs/buildroot_dp10_defconfig', 'linux/rootfs-overlay/**') }}
       - name: Build toolchain
         if: steps.toolchain-cache.outputs.cache-hit != 'true'
         run: bash linux/build.sh toolchain
