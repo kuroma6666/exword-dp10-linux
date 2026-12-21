@@ -235,7 +235,7 @@ SoC の型番を断定するものではない。
   - 条文の全文は `LICENSE-docs` にある。
 - ローダ、共有ヘッダ、ツール、ビルドの入口は、MIT ライセンスで提供する。
   - 条文は、リポジトリ直下の `LICENSE-MIT` にある。
-  - 対象は、`loader/`、`include/`、`tools/`、最上位の `Makefile`、`third_party/deps.lock`。
+  - 対象は、`loader/`、`include/`、`tools/`、最上位の `Makefile`、`third_party/deps.lock`、CI の `.github/workflows/check.yml`。
   - ほかのアドインへ取り込みやすくするためである。
 - `linux/` は、GPL-2.0-only で提供する。
   - 条文は、リポジトリ直下の `LICENSE`（GNU GPL v2 の本文）にある。
@@ -394,7 +394,7 @@ SoC の型番を断定するものではない。
     - Text is `README.md`, `CODE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
   - Copyright kuroma6666.
   - The loader, shared headers, tools and top-level build entry are MIT. See `LICENSE-MIT`.
-    - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`.
+    - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`, and the CI workflow `.github/workflows/check.yml`.
   - `linux/` is GPL-2.0-only. See `LICENSE`.
   - `.gitattributes`, `.gitignore`, `docs/linux/design/render.sh` stay GPL-2.0-only.
   - Quoted third-party material stays under its own licenses.
