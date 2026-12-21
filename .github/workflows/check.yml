@@ -42,18 +42,30 @@ jobs:
       # カーネルのビルドが使う host/ と images/ だけを残す。
       # 取得物 tarball も残すが、使うたびに linux/build.sh が
       # deps.lock の SHA-256 で照合する。
+      # キーには、ツールチェーンと rootfs を決める入力（build.sh の手順を含む）と
+      # runner のイメージを入れる。作った直後に保存し、後のカーネルの
+      # ビルドが失敗しても作り直さずに済むようにする。
       - name: Restore toolchain cache
         id: toolchain-cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             build/linux/out-br/host
             build/linux/out-br/images
             build/linux/*.tar.xz
-          key: dp10-toolchain-${{ hashFiles('third_party/deps.lock', 'linux/configs/buildroot_dp10_defconfig', 'linux/rootfs-overlay/**') }}
+          key: dp10-toolchain-${{ runner.os }}-${{ env.ImageOS }}-${{ hashFiles('third_party/deps.lock', 'linux/build.sh', 'linux/configs/buildroot_dp10_defconfig', 'linux/rootfs-overlay/**') }}
       - name: Build toolchain
         if: steps.toolchain-cache.outputs.cache-hit != 'true'
         run: bash linux/build.sh toolchain
+      - name: Save toolchain cache
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            build/linux/out-br/host
+            build/linux/out-br/images
+            build/linux/*.tar.xz
+          key: ${{ steps.toolchain-cache.outputs.cache-primary-key }}
       - name: Kernel (default fragment)
         run: |
           OUT="$PWD/build/linux/out-default" bash linux/build.sh kernel
@@ -90,6 +102,10 @@ jobs:
           EOF
           fi
           enable SH_DP10_TOUCH
+          if git diff --quiet -- "$fragment"; then
+            echo "no experimental option in this fragment; skipping the second build" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           OUT="$PWD/build/linux/out-all-on" bash linux/build.sh kernel
           size=$(stat -c %s build/linux/out-all-on/vmlinux.bin)
           echo "all-on: vmlinux.bin $size bytes" >> "$GITHUB_STEP_SUMMARY"
