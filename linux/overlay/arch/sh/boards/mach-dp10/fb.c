@@ -129,6 +129,8 @@ static int __init dp10fb_init(void)
 	info->pseudo_palette = par->palette;
 	info->flags = FBINFO_VIRTFB;
 	info->fbdefio = &dp10fb_defio;
+	/* register_framebuffer() assigns node; -1 means not registered yet */
+	info->node = -1;
 
 	ret = fb_deferred_io_init(info);
 	if (ret)
@@ -140,6 +142,18 @@ static int __init dp10fb_init(void)
 	return 0;
 
 err_defio:
+	/*
+	 * register_framebuffer() can fail after the device has been
+	 * registered: fbcon_fb_registered() is its last step, after
+	 * fb_device_create() and registered_fb[] have been set up, so
+	 * a failure there leaves /dev/fbN behind and info referenced.
+	 * Unregister it in that case, as a remove path would, before
+	 * dropping info. node is still -1 if registration never got
+	 * that far, because the early failures return before node is
+	 * assigned.
+	 */
+	if (info->node >= 0)
+		unregister_framebuffer(info);
 	/* the work lives in info, which may be freed below */
 	cancel_delayed_work_sync(&par->work);
 	fb_deferred_io_cleanup(info);
