@@ -1,0 +1,138 @@
+--- a/drivers/usb/gadget/udc/r8a66597-udc.c
++++ b/drivers/usb/gadget/udc/r8a66597-udc.c
+@@ -820,6 +820,22 @@
+ 		r8a66597_bset(r8a66597, irq_sense, INTENB1);
+ 		r8a66597_write(r8a66597, BURST | CPU_ADR_RD_WR,
+ 				DMA0CFG);
++		/*
++		 * On-chip controllers take the FIFO byte order from the
++		 * BIGEND bits, not from PINCFG (that is the external-chip
++		 * path below). The r8a66597 host driver sets them from
++		 * platdata. They are also cleared here, so that a state
++		 * left by the firmware cannot flip the FIFO byte order.
++		 */
++		if (endian) {
++			r8a66597_bset(r8a66597, BIGEND, CFIFOSEL);
++			r8a66597_bset(r8a66597, BIGEND, D0FIFOSEL);
++			r8a66597_bset(r8a66597, BIGEND, D1FIFOSEL);
++		} else {
++			r8a66597_bclr(r8a66597, BIGEND, CFIFOSEL);
++			r8a66597_bclr(r8a66597, BIGEND, D0FIFOSEL);
++			r8a66597_bclr(r8a66597, BIGEND, D1FIFOSEL);
++		}
+ 	} else {
+ 		r8a66597_bset(r8a66597, vif | endian, PINCFG);
+ 		r8a66597_bset(r8a66597, HSE, SYSCFG0);		/* High spd */
+@@ -1254,7 +1270,7 @@
+ 
+ 			if (tmp == CS_IDST)
+ 				r8a66597_bset(r8a66597,
+-					      le16_to_cpu(ctrl->wIndex >> 8),
++					      le16_to_cpu(ctrl->wIndex) >> 8,
+ 					      TESTMODE);
+ 			break;
+ 		default:
+@@ -1284,15 +1300,25 @@
+ /* if return value is true, call class driver's setup() */
+ static int setup_packet(struct r8a66597 *r8a66597, struct usb_ctrlrequest *ctrl)
+ {
+-	u16 *p = (u16 *)ctrl;
+-	unsigned long offset = USBREQ;
+-	int i, ret = 0;
++	u16 req;
++	int ret = 0;
+ 
+ 	/* read fifo */
+ 	r8a66597_write(r8a66597, ~VALID, INTSTS0);
+ 
+-	for (i = 0; i < 4; i++)
+-		p[i] = r8a66597_read(r8a66597, offset + i*2);
++	/*
++	 * USBREQ holds bRequest in the high byte and bRequestType in
++	 * the low byte; the other registers hold the little-endian
++	 * setup fields as plain values. Parse them explicitly
++	 * instead of copying u16s into the struct, which only works
++	 * on little-endian CPUs.
++	 */
++	req = r8a66597_read(r8a66597, USBREQ);
++	ctrl->bRequestType = req & 0xff;
++	ctrl->bRequest = req >> 8;
++	ctrl->wValue = cpu_to_le16(r8a66597_read(r8a66597, USBVAL));
++	ctrl->wIndex = cpu_to_le16(r8a66597_read(r8a66597, USBINDX));
++	ctrl->wLength = cpu_to_le16(r8a66597_read(r8a66597, USBLENG));
+ 
+ 	/* check request */
+ 	if ((ctrl->bRequestType & USB_TYPE_MASK) == USB_TYPE_STANDARD) {
+--- a/drivers/usb/gadget/udc/r8a66597-udc.h
++++ b/drivers/usb/gadget/udc/r8a66597-udc.h
+@@ -148,7 +148,16 @@
+ 			if (!(i & 0x03))
+ 				data = ioread32(fifoaddr);
+ 
+-			buf[i] = (data >> ((i & 0x03) * 8)) & 0xff;
++			/*
++			 * With BIGEND set (platdata endian), the first
++			 * byte read is the most significant byte of the
++			 * FIFO word; without it, the least significant.
++			 * BIGEND is set from the same platdata.
++			 */
++			if (r8a66597->pdata->endian)
++				buf[i] = (data >> (24 - (i & 0x03) * 8)) & 0xff;
++			else
++				buf[i] = (data >> ((i & 0x03) * 8)) & 0xff;
+ 		}
+ 	} else {
+ 		/* 16-bit accesses for external controllers */
+@@ -165,7 +174,10 @@
+ 			if (!(i & 0x01))
+ 				data = ioread16(fifoaddr);
+ 
+-			buf[i] = (data >> ((i & 0x01) * 8)) & 0xff;
++			if (r8a66597->pdata->endian)
++				buf[i] = (data >> (8 - (i & 0x01) * 8)) & 0xff;
++			else
++				buf[i] = (data >> ((i & 0x01) * 8)) & 0xff;
+ 		}
+ 	}
+ }
+@@ -216,20 +228,30 @@
+ 		}
+ 	}
+ 
+-	/* adjust fifo address in the little endian case */
+-	if (!(r8a66597_read(r8a66597, CFIFOSEL) & BIGEND)) {
+-		if (r8a66597->pdata->on_chip)
+-			adj = 0x03; /* 32-bit wide */
+-		else
+-			adj = 0x01; /* 16-bit wide */
+-	}
++	/*
++	 * Tail bytes are written one byte at a time into the FIFO
++	 * word. In big-endian mode (platdata endian, BIGEND set) the
++	 * first byte goes to the lowest address, as in the r8a66597
++	 * host driver; in little-endian mode it goes to the highest
++	 * byte lane. The old code collapsed the big-endian case to
++	 * offset 0 for every byte. BIGEND is set from the same
++	 * platdata.
++	 */
++	if (r8a66597->pdata->on_chip)
++		adj = 0x03; /* 32-bit wide */
++	else
++		adj = 0x01; /* 16-bit wide */
+ 
+ 	if (r8a66597->pdata->wr0_shorted_to_wr1)
+ 		r8a66597_bclr(r8a66597, MBW_16, ep->fifosel);
+-	for (i = 0; i < len; i++)
+-		iowrite8(buf[i], fifoaddr + adj - (i & adj));
++	for (i = 0; i < len; i++) {
++		if (r8a66597->pdata->endian)
++			iowrite8(buf[i], fifoaddr + (i & adj));
++		else
++			iowrite8(buf[i], fifoaddr + adj - (i & adj));
++	}
+ 	if (r8a66597->pdata->wr0_shorted_to_wr1)
+-		r8a66597_bclr(r8a66597, MBW_16, ep->fifosel);
++		r8a66597_bset(r8a66597, MBW_16, ep->fifosel);
+ }
+ 
+ static inline u16 get_xtal_from_pdata(struct r8a66597_platdata *pdata)

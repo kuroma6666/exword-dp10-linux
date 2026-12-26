@@ -157,7 +157,7 @@
 
 ### 4.1 カーネルのパッチ
 
-既存ファイルの変更は 1 つのパッチに置く。
+既存ファイルの変更は `patches/` に置く。`0001` はボード、`0002` と `0003` は実験用の USB ネットワーク。
 新規ファイルは `overlay/` に置く。
 全て GPL-2.0-only、先頭に SPDX。
 
@@ -174,6 +174,8 @@
 | `boards/mach-dp10/fb.c` | fbdev。VRAM を P1（キャッシュあり）のシステムメモリとして公開する。`fb_deferred_io` と fbcon の描画の damage フックから、遅延（HZ/25）で更新する。更新はデータキャッシュの書戻し + `dp10_lcd_refresh()` |
 | `boards/mach-dp10/lcd.c` | `dp10_lcd_refresh()`: パネルの窓の指定、LCDC の設定、ワンショット転送の起動、フレーム終了の待ちを行う。画面更新はこの 1 か所に集約。関与するレジスタは [linux-hw-notes.md](linux-hw-notes.md) 5 節 |
 | `boards/mach-dp10/keys.c` | キースキャナのドライバ。20 ms ごとに 6 語を読み、要因フラグへ確認応答を書く。根拠: [dp10-keymap.md](dp10-keymap.md) |
+| `arch/sh/boards/Kconfig`（`0002`） | `SH_DP10_USB_ETH`。実験用で既定は無効。有効のときだけ、`setup.c` が USB のデバイスを、`setup-dp10.c` が割込みを、`clock-dp10.c` が仮の値の `usb0` クロックを登録する |
+| `drivers/usb/gadget/udc/r8a66597-udc.c`、`.h`（`0003`） | ビッグエンディアンの CPU への対応。`SH_DP10_USB_ETH` が無効なら組み込まれない |
 
 ### 4.2 メモリ配置と起動の流れ
 
@@ -202,6 +204,7 @@ Buildroot が作る rootfs をカーネルに内蔵する（`CONFIG_INITRAMFS_SO
 
 - rootfs は BusyBox 静的、約 1 MiB の cpio。
 - `rootfs-overlay/etc/inittab` が `/proc`・`/sys` をマウントし、`tty0` に BusyBox の `sh` を respawn する。
+- `rootfs-overlay/etc/dp10-usb-net.sh` が、USB のデバイス側の機能があるときだけ、`usb0` に `192.168.7.2/24` を付ける。無ければすぐに終わる。
 - `/etc/profile` が、起動時に次を表示する。ログの確認用。
   - `uname -a`
   - `/proc/interrupts`
