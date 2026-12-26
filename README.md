@@ -61,6 +61,7 @@ SoC の型番を断定するものではない。
 
 ## 目次
 
+- [対応機種（Current Supported DATAPLUS）](#対応機種current-supported-dataplus)
 - [状態](#状態)
 - [文書の案内](#文書の案内)
 - [用語集](#用語集)
@@ -69,6 +70,23 @@ SoC の型番を断定するものではない。
 - [戻せなくなったとき](#戻せなくなったとき)
 - [導入手順は扱わない](#導入手順は扱わない)
 - [English summary](#english-summary)
+
+## 対応機種（Current Supported DATAPLUS）
+
+ローダは機種と FW 版を照合する。
+表に無い機種・版では起動しない。
+
+| 世代 | 機種 | FW | 状態 | 置き場 |
+|---|---|---|---|---|
+| DATAPLUS 10 | XD-Y6500 | CY761 | シェル `dp10#` まで起動した（2026-12-06） | `main` |
+| DATAPLUS 10 | XD-JTY6030 | CY762 | シェル `dp10#` まで起動した（2026-12-06） | `main` |
+| DATAPLUS 5 | XD-A4850 | CY120（OS 02.01） | プロトタイプ。シェルで `ls`・`echo` が動いた（2026-12-08） | `prototype/dp5` |
+
+- 確かめたことと、確かめていないことは、[状態](#状態) にある。
+  - DATAPLUS 5 は [dp5-port.md](https://github.com/kuroma6666/exword-dataplux/blob/prototype/dp5/docs/linux/dp5-port.md) の 3・4 節にある。
+- ほかの世代（DATAPLUS 1〜4、6〜9）は未対応である。
+- 対象は DATAPLUS 1〜10 の SH 世代である。
+  - XD-SR 以降の Arm の世代は対象にしない。
 
 ## 状態
 
@@ -358,6 +376,11 @@ SoC の型番を断定するものではない。
   - Two CASIO EX-word DATAPLUS 10 units are covered.
     - XD-Y6500, firmware CY761.
     - XD-JTY6030, firmware CY762.
+- Current supported DATAPLUS:
+  - DATAPLUS 10: XD-Y6500 (CY761) and XD-JTY6030 (CY762), on `main`. Boots to the `dp10#` shell.
+  - DATAPLUS 5: XD-A4850 (CY120, OS 02.01), prototype on the `prototype/dp5` branch. Boots to a shell; `ls` and `echo` worked.
+  - Other generations (DATAPLUS 1-4, 6-9) are not supported yet.
+  - The scope is the SH generations, DATAPLUS 1-10. The later Arm models (XD-SR and after) are out of scope.
 - Verified on those units:
   - A boot from a loader to the `dp10#` shell prompt on the framebuffer console.
     - About 6 seconds of runtime.
