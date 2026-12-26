@@ -1,4 +1,7 @@
-# dp10-linux
+# Dataplux
+
+CASIO EX-word DATAPLUS（DP1〜DP10）向けの Linux の移植である。
+現在の対応は DATAPLUS 10 である。
 
 文書・設計図・コードの公開リポジトリである。
 CASIO EX-word DATAPLUS 10 で、Linux の移植を、アドイン `.d01` から起動する。
