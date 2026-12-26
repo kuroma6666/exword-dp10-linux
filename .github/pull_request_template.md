@@ -16,6 +16,6 @@
 
 ## 確認 / Checklist
 
-- [ ] [CONTRIBUTING.md](https://github.com/kuroma6666/exword-dp10-linux/blob/main/CONTRIBUTING.md) 2 節のものを含まない / Contains nothing listed in section 2
+- [ ] [CONTRIBUTING.md](https://github.com/kuroma6666/exword-dataplux/blob/main/CONTRIBUTING.md) 2 節のものを含まない / Contains nothing listed in section 2
 - [ ] このライセンスで提供する権利がある / I have the right to provide this under the repository's license
 - [ ] 人が全部読み、説明できる（外部からの貢献） / A human has read all of it and can explain it (outside contributions)

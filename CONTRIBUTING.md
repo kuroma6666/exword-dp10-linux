@@ -9,7 +9,7 @@
 - 1 つの PR には、1 つの目的の変更だけを入れてください。
 - PR の宛先は `main` です。DP5（XD-A4850）だけに関わる変更は、`prototype/dp5` へ出してください。
 - ビルドの方法は [CODE.md](CODE.md) にあります。動かしていなくても、そう書けば PR を出せます。
-- 実機で試すかどうかは、各自の判断と責任です。復帰は保証できません（[README](README.md#戻せなくなったとき)）。
+- 実機で試すかどうかは、各自の判断と責任です。復帰は保証できません（[docs/scope.md](docs/scope.md#2-戻せなくなったとき)）。
 - 所有者 1 人で管理しています。返事と取り込みは約束できません。
 
 ## 2. 含めないもの
@@ -55,7 +55,7 @@ AI を使った貢献を歓迎します。このリポジトリのコードと�
 
 ## 5. ライセンス
 
-- 貢献は、変更するファイルと同じライセンスで提供されます。新しいファイルは、置くディレクトリのライセンスに従います。範囲と例外は [README](README.md#出典とライセンス) にあります。提供する権利があることを確かめてください。
+- 貢献は、変更するファイルと同じライセンスで提供されます。新しいファイルは、置くディレクトリのライセンスに従います。範囲と例外は [docs/licensing.md](docs/licensing.md) にあります。提供する権利があることを確かめてください。
 - 第三者のコード・文章・画像は、出所とライセンスを PR に書いてください。ライセンスの記載が無いものは写さないでください。
 - GPL のコードを、MIT のファイル（`loader/`・`include/`・`tools/`・最上位の `Makefile` など）へ写さないでください。
 
@@ -63,7 +63,7 @@ AI を使った貢献を歓迎します。このリポジトリのコードと�
 
 権利についての連絡:
 
-- [Issue](https://github.com/kuroma6666/exword-dp10-linux/issues) で、対象のファイルと、どの権利についてかを知らせてください。公開の場なので、公開できない内容は書かないでください。
+- [Issue](https://github.com/kuroma6666/exword-dataplux/issues) で、対象のファイルと、どの権利についてかを知らせてください。公開の場なので、公開できない内容は書かないでください。
 - 内容を確かめ、必要なら公開を止めるか、直します。
 
 2 節のものを見つけたとき:
@@ -135,7 +135,7 @@ For outside contributions:
 
 ## 5. License
 
-- Contributions are provided under the license of the files they change. New files take the license of the directory they are placed in. The [README](README.md#english-summary) gives the scope and exceptions. Make sure you have the right to provide them.
+- Contributions are provided under the license of the files they change. New files take the license of the directory they are placed in. [docs/english-summary.md](docs/english-summary.md) gives the scope and exceptions. Make sure you have the right to provide them.
 - State the origin and license of third-party material in the PR. Do not copy material that has no license.
 - Do not copy GPL code into MIT files (`loader/`, `include/`, `tools/`, the top-level `Makefile` and so on).
 
@@ -143,7 +143,7 @@ For outside contributions:
 
 Rights concerns:
 
-- Open an [issue](https://github.com/kuroma6666/exword-dp10-linux/issues) stating the file and the right concerned. Issues are public, so do not include anything that cannot be made public.
+- Open an [issue](https://github.com/kuroma6666/exword-dataplux/issues) stating the file and the right concerned. Issues are public, so do not include anything that cannot be made public.
 - We check the report and, if needed, take the content down or correct it.
 
 If you find something listed in section 2:
