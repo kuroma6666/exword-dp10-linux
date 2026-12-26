@@ -1,0 +1,67 @@
+# English summary
+
+The Japanese documents are the primary text. This page summarizes them.
+
+- This repository holds documentation, design diagrams and code.
+  - The code is the loader, the Linux board support and a shared model/firmware check. See [CODE.md](../CODE.md).
+- It is for running a port of Linux 6.18.65 with a BusyBox initramfs, started from an add-in `.d01` loader.
+  - The port is for big-endian SH-4A, with an added board support `mach-dp10`.
+  - Two CASIO EX-word DATAPLUS 10 units are covered.
+    - XD-Y6500, firmware CY761.
+    - XD-JTY6030, firmware CY762.
+- Current supported DATAPLUS:
+  - DATAPLUS 10: XD-Y6500 (CY761) and XD-JTY6030 (CY762), on `main`. Boots to the `dp10#` shell.
+  - DATAPLUS 5: XD-A4850 (CY120, OS 02.01), prototype on the `prototype/dp5` branch. Boots to a shell; `ls` and `echo` worked.
+  - Other generations (DATAPLUS 1-4, 6-9) are not supported yet.
+  - The scope is the SH generations, DATAPLUS 1-10. The later Arm models (XD-SR and after) are out of scope.
+- Verified on those units:
+  - A boot from a loader to the `dp10#` shell prompt on the framebuffer console.
+    - About 6 seconds of runtime.
+  - Timer interrupts.
+  - Keyboard input by 20 ms polling from boot, with no diagnostic overlay.
+    - Typing `ls` and `uname -a` worked.
+    - Only the lowercase letters and Enter used by those two commands were confirmed.
+    - Space and hyphen were typed, but which keys produced them was not recorded.
+  - A stall seen when reading keys by interrupt is unexplained.
+    - It is avoided by polling.
+- The loader variant `dp10ldh` checks the model and firmware version before doing anything else.
+  - The table holds two known versions.
+  - It returns to the OS on a mismatch.
+    - It draws one red line first when the unit looks like a DP10 but is not in the table.
+  - It booted to the shell on both units.
+  - The failure paths (unlisted firmware version, no SD card, checksum mismatch) were seen on 2026-12-05 with a work build, not with a build from the published sources.
+  - The published-source build was only run on the successful boot path (2026-12-06).
+  - The current kernel with both the screen and key minimizations has not been run on hardware.
+  - An earlier build that returned -12 hung the XD-JTY6030.
+  - A build that returned -2 went back to the library.
+  - Other return values were not tried.
+- Not verified:
+  - Long runs.
+  - SD access from Linux.
+  - Touch.
+  - Power key, backlight, RTC.
+  - Most keys.
+- The SoC part number is not determined.
+  - The core ID reads as SH7734-family.
+  - The peripheral layout does not match the public SH7734 addresses.
+- We analyzed the device.
+  - Means: public documents, observation on the device, privileged register reads, static analysis of the device software, and checks on a RAM image.
+  - We do not distribute firmware, dumps, dictionaries, fonts, screen images, kernel binaries, authentication keys, or any install procedure.
+  - Findings come from two units only.
+- License:
+  - Text is CC BY 4.0. See `LICENSE-docs`.
+    - Text is `README.md`, `CODE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `third_party/DEPENDENCIES.md`, `third_party/README.md`, and the text, diagrams and photos under `docs/`.
+  - Copyright kuroma6666.
+  - The loader, shared headers, tools and top-level build entry are MIT. See `LICENSE-MIT`.
+    - These are `loader/`, `include/`, `tools/`, the top-level `Makefile`, `third_party/deps.lock`, and the CI workflow `.github/workflows/check.yml`.
+  - `linux/` is GPL-2.0-only. See `LICENSE`.
+  - `.gitattributes`, `.gitignore`, `docs/linux/design/render.sh` stay GPL-2.0-only.
+  - Quoted third-party material stays under its own licenses.
+  - Logos and markings visible in the photos belong to their respective owners.
+- Sources:
+  - brijohn's SDK. elf2d01 and buildscripts are build tools. libdataplus is not used.
+  - SMB-Chan/DOOM-DP9, as a reference only.
+  - The Linux kernel.
+- To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md#contributing).
+- This project is unofficial and unaffiliated with CASIO.
+  - Use at your own risk, with no warranty.
