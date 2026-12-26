@@ -128,8 +128,8 @@
   - Linux の SD ドライバは未実装である。
   - rootfs は initramfs のみである。
   - 根拠: [linux-port.md](linux/linux-port.md) 7 節。
-- タッチ: ドライバは未作成である。
-  - 実機では何も試していない。
+- タッチ: 既定のカーネルは使わない。
+  - 実験用の設定 `CONFIG_SH_DP10_TOUCH` は、実機で確かめていない。
   - 根拠: [linux-hw-notes.md](linux/linux-hw-notes.md) 7 節。
 - 電源キー、電源・バックライト・RTC、FPU、ワンショットタイマ: 触っていない、または実機で動かしていない。
   - 根拠: [linux-port.md](linux/linux-port.md) 7 節。

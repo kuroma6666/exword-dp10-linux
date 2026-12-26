@@ -28,3 +28,9 @@ CONFIG_FB_DEVICE=y
 CONFIG_FRAMEBUFFER_CONSOLE=y
 CONFIG_INPUT=y
 CONFIG_FB=y
+# Experimental touch panel support is opt-in and not verified on real
+# hardware; see CONFIG_SH_DP10_TOUCH in mach-dp10/Kconfig. It stays off
+# in this fragment: enabling it registers an assumed I2C bus and touch
+# converter and requests IRQ0. To test it deliberately, change the
+# next line to =y.
+# CONFIG_SH_DP10_TOUCH is not set

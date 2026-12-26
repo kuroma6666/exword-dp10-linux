@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config SH_DP10_TOUCH
+	bool "Experimental touch panel support (not verified on real hardware)"
+	depends on SH_DP10
+	default n
+	select INPUT
+	select INPUT_EVDEV
+	select INPUT_TOUCHSCREEN
+	select I2C
+	select I2C_SH_MOBILE
+	select TOUCHSCREEN_TSC2007
+	help
+	  Experimental support for the DP10 touch panel through the
+	  upstream i2c-sh_mobile bus driver and tsc2007 touchscreen
+	  driver, registered the way the upstream SH7724 board
+	  mach-ecovec24 registers its tsc2007 (I2C address 0x48,
+	  IRQ0, level-low sense). This has NOT been verified on real
+	  DP10 hardware: the pen-detect line (IRQ0 plus a GPIO bit)
+	  and the I2C block are from the public hardware notes, and
+	  the SH7724 IIC0 assignment (base address, interrupt
+	  vectors, mask and priority registers), the converter type
+	  and address, the panel resistance and the I2C input clock
+	  are all assumptions or placeholders. Enabling this makes
+	  the kernel probe those assumed registers and request IRQ0
+	  and the I2C interrupts, so a wrong assumption could hang
+	  the machine, storm interrupts or disturb unrelated
+	  hardware; recovery is by reset only.
+
+	  The I2C module stop bit and the pin functions (SCL, SDA,
+	  IRQ0, PG0) are not set up: they are assumed to be left
+	  usable by the firmware.
+
+	  Say N unless you are deliberately testing this on a real
+	  device. With this option disabled (the default) no touch
+	  or I2C device is registered, no interrupt is requested,
+	  no clock is registered and none of the assumed registers
+	  is accessed.

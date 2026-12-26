@@ -32,7 +32,7 @@ package "Linux 6.18.65（sh4aeb、overlay + 1 パッチ）" as LXP {
   component "fb.c\nfbdev + fb_deferred_io\n→ fbcon" as KFB <<実機で確認>>
   component "lcd.c\ndp10_lcd_refresh()\n窓指定 + LCDC 設定 + ワンショット転送" as KLCD <<実機で確認>>
   component "keys.c\nplatform driver dp10-keys（20 ms ポーリング）\n→ input → VT → tty0\n（実機で ls が打てた範囲）" as KKEY <<実機で確認>>
-  component "タッチ（IRQ0 / I2C）\nドライバなし" as KTCH <<未確認>>
+  component "タッチ（IRQ0 / I2C）\n既定では無効" as KTCH <<未確認>>
   component "ストレージ（MMCIF・SD・eMMC）\nドライバなし" as KSD <<未確認>>
 }
 
@@ -112,7 +112,7 @@ KCON --> HRAM : W VRAM（P2）
 KFB --> HRAM : W VRAM（P1）
 KLCD --> HLCD : RW 窓・設定・起動
 KKEY --> HKEY : RW 初期化・6 語読み・確認応答の書込み（20 ms ごと）
-KTCH ..> HTCH : なし
+KTCH ..> HTCH : RW
 KSD ..> HMMC : なし
 BOARD --> HMMU : RW ヘッド・TLB・キャッシュ（_stext）
 @enduml
