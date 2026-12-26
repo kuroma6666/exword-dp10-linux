@@ -16,14 +16,14 @@
 #include <asm/cacheflush.h>
 #include "dp10.h"
 
-#define REFRESH_DELAY	(HZ / 25)
+/* HZ / 25 is 0 for HZ < 25; keep at least one tick so the refresh stays deferred. */
+#define REFRESH_DELAY	((HZ / 25) ? (HZ / 25) : 1)
 
 struct dp10fb_par {
+	struct fb_info *info;
 	struct delayed_work work;
 	u32 palette[16];
 };
-
-static struct fb_info *dp10fb_info;
 
 static void dp10fb_refresh(struct fb_info *info)
 {
@@ -33,7 +33,9 @@ static void dp10fb_refresh(struct fb_info *info)
 
 static void dp10fb_work(struct work_struct *work)
 {
-	dp10fb_refresh(dp10fb_info);
+	struct dp10fb_par *par = container_of(to_delayed_work(work), struct dp10fb_par, work);
+
+	dp10fb_refresh(par->info);
 }
 
 static void dp10fb_queue(struct fb_info *info)
@@ -117,6 +119,7 @@ static int __init dp10fb_init(void)
 	if (!info)
 		return -ENOMEM;
 	par = info->par;
+	par->info = info;
 	INIT_DELAYED_WORK(&par->work, dp10fb_work);
 
 	info->screen_buffer = (void *)DP10_VRAM_P1;
@@ -130,7 +133,6 @@ static int __init dp10fb_init(void)
 	ret = fb_deferred_io_init(info);
 	if (ret)
 		goto err_release;
-	dp10fb_info = info;
 	ret = register_framebuffer(info);
 	if (ret < 0)
 		goto err_defio;
@@ -138,6 +140,8 @@ static int __init dp10fb_init(void)
 	return 0;
 
 err_defio:
+	/* the work lives in info, which may be freed below */
+	cancel_delayed_work_sync(&par->work);
 	fb_deferred_io_cleanup(info);
 err_release:
 	framebuffer_release(info);

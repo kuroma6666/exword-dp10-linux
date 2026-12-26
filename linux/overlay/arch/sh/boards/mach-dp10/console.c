@@ -10,6 +10,8 @@
 #include <linux/font.h>
 #include <linux/init.h>
 #include <linux/io.h>
+#include <linux/printk.h>
+#include <linux/spinlock.h>
 #include <linux/string.h>
 #include "dp10.h"
 
@@ -20,6 +22,8 @@
 
 static const struct font_desc *font;
 static unsigned int cur_x, cur_y;
+/* Serialises cursor and drawing; skipped while an oops is in progress, as in lcd.c. */
+static DEFINE_RAW_SPINLOCK(dp10_con_lock);
 
 static u16 __iomem *vram(void)
 {
@@ -56,10 +60,23 @@ static void newline(void)
 	clear_row((cur_y + 1) % ROWS);
 }
 
+static void put_char(unsigned char ch)
+{
+	if (cur_x >= COLS)
+		newline();
+	draw_char(cur_x++, cur_y, ch);
+}
+
 static void dp10_con_write(struct console *con, const char *s, unsigned int n)
 {
+	unsigned long flags;
+	bool bypass = oops_in_progress;
 	unsigned int i;
 
+	if (bypass)
+		local_irq_save(flags);
+	else
+		raw_spin_lock_irqsave(&dp10_con_lock, flags);
 	for (i = 0; i < n; i++) {
 		unsigned char ch = s[i];
 
@@ -67,13 +84,26 @@ static void dp10_con_write(struct console *con, const char *s, unsigned int n)
 			newline();
 		} else if (ch == '\r') {
 			cur_x = 0;
+		} else if (ch == '\t') {
+			/* Pad to a multiple-of-8 column or the end of the row; wrap first if already there. */
+			do {
+				put_char(' ');
+			} while (cur_x % 8 && cur_x < COLS);
+		} else if (ch == '\b') {
+			if (cur_x)
+				cur_x--;
+		} else if (ch < 0x20 || ch == 0x7f) {
+			/* Drop other control characters: the font has symbols for them, but they are not text. */
+			continue;
 		} else {
-			if (cur_x >= COLS)
-				newline();
-			draw_char(cur_x++, cur_y, ch);
+			put_char(ch);
 		}
 	}
 	dp10_lcd_refresh();
+	if (bypass)
+		local_irq_restore(flags);
+	else
+		raw_spin_unlock_irqrestore(&dp10_con_lock, flags);
 }
 
 static struct console dp10_boot_console = {
@@ -88,7 +118,9 @@ void __init dp10_early_console_init(void)
 	unsigned int row;
 
 	font = find_font("VGA8x8");
-	if (!font)
+	/* draw_char() assumes 8x8 glyphs for every byte value; refuse anything else. */
+	if (!font || !font->data || font->width != 8 || font->height != 8 ||
+	    font->charcount < 256)
 		return;
 	for (row = 0; row < ROWS; row++)
 		clear_row(row);

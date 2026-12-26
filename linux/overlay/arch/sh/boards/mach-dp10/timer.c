@@ -118,15 +118,15 @@ void __init dp10_timer_init(void)
 	int ret;
 
 	tmr_start(CS_CH, U32_MAX, U32_MAX, 0x00);
-	clocksource_register_hz(&dp10_cs, DP10_TMR_HZ_ASSUMED);
+	ret = clocksource_register_hz(&dp10_cs, DP10_TMR_HZ_ASSUMED);
+	if (ret)
+		panic("dp10-timer: clocksource_register_hz failed (%d)\n", ret);
 	sched_clock_register(sched_read, 32, DP10_TMR_HZ_ASSUMED);
 
 	dp10_ced.cpumask = cpumask_of(0);
 	dp10_ced.irq = evt2irq(DP10_INTEVT_TMR0);
 	ret = request_irq(dp10_ced.irq, ce_interrupt, IRQF_TIMER, "dp10-tmr0", &dp10_ced);
-	if (ret) {
-		pr_err("dp10-timer: request_irq failed (%d)\n", ret);
-		return;
-	}
+	if (ret)
+		panic("dp10-timer: request_irq failed (%d)\n", ret);
 	clockevents_config_and_register(&dp10_ced, DP10_TMR_HZ_ASSUMED, 2, U32_MAX);
 }
