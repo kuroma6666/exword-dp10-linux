@@ -5,6 +5,8 @@
  * The INTC has the layout of the SH7724, but the sources differ. Only sources with a known
  * assignment are described, and of those only TMR0 (clock event) has been exercised on the
  * real device. See docs/linux/linux-hw-notes.md.
+ * The exception is the experimental CONFIG_SH_DP10_SDHI (default off), which adds an SDHI
+ * source whose assignment is assumed.
  */
 #include <linux/init.h>
 #include <linux/sh_intc.h>
@@ -17,6 +19,10 @@ enum {
 	IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7,
 	TMR0, TMR1, TMR2, TMR3, TMR4,
 	KEY, LCDC, RTC_PRI,
+#ifdef CONFIG_SH_DP10_SDHI
+	SDHI,
+	ENABLED,
+#endif
 };
 
 static struct intc_vect vectors[] __initdata = {
@@ -33,9 +39,26 @@ static struct intc_vect vectors[] __initdata = {
 	INTC_VECT(TMR1, 0xc20),
 	INTC_VECT(TMR2, 0xc40),
 	INTC_VECT(TMR4, 0xd00),
+#ifdef CONFIG_SH_DP10_SDHI
+	/* SDHI: SH7724 SDHI1 assignment, not confirmed on the real device.
+	 * The INTC core redirects the second and third vector to the first,
+	 * which is the one the driver requests.
+	 * The mask bits are handled by ENABLED in mask_registers. */
+	INTC_VECT(SDHI, 0x4e0),
+	INTC_VECT(SDHI, 0x500),
+	INTC_VECT(SDHI, 0x520),
+#endif
 };
 
 static struct intc_mask_reg mask_registers[] __initdata = {
+#ifdef CONFIG_SH_DP10_SDHI
+	/* The loader masks every source in IMR0-12, so something has to unmask
+	 * SDHI. SH7724 force-enables these three bits at boot and has no entry
+	 * named SDHI1; that they belong to its three SDHI1 vectors is inferred,
+	 * and that the DP10 matches is an assumption. */
+	{ 0xa4080080, 0xa40800c0, 8, /* IMR0 / IMCR0 */
+	  { 0, 0, 0, 0, 0, ENABLED, ENABLED, ENABLED } },
+#endif
 	{ 0xa4080088, 0xa40800c8, 8, /* IMR2 / IMCR2 */
 	  { 0, 0, 0, 0, 0, 0, 0, TMR3 } },
 	{ 0xa4080094, 0xa40800d4, 8, /* IMR5 / IMCR5 */
@@ -56,7 +79,14 @@ static struct intc_prio_reg prio_registers[] __initdata = {
 	{ 0xa4080014, 0, 16, 4, /* IPRF */ { KEY, 0, 0, 0 } },
 	{ 0xa4080018, 0, 16, 4, /* IPRG */ { 0, TMR1, TMR2, 0 } },
 	{ 0xa4080020, 0, 16, 4, /* IPRI */ { TMR4, 0, 0, 0 } },
-	{ 0xa4080024, 0, 16, 4, /* IPRJ */ { TMR0, 0, 0, 0 } },
+	{ 0xa4080024, 0, 16, 4, /* IPRJ */
+	  { TMR0, 0, 0,
+#ifdef CONFIG_SH_DP10_SDHI
+	    SDHI
+#else
+	    0
+#endif
+	  } },
 	{ 0xa4080028, 0, 16, 4, /* IPRK */ { RTC_PRI, 0, 0, 0 } },
 	{ 0xa4140010, 0, 32, 4, /* INTPRI00 */
 	  { IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7 } },
@@ -64,6 +94,9 @@ static struct intc_prio_reg prio_registers[] __initdata = {
 
 static struct intc_desc intc_desc __initdata = {
 	.name = "dp10",
+#ifdef CONFIG_SH_DP10_SDHI
+	.force_enable = ENABLED,
+#endif
 	.hw = INTC_HW_DESC(vectors, NULL, mask_registers, prio_registers,
 			   NULL, NULL),
 };

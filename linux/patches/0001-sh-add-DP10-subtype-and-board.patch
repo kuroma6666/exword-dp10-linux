@@ -45,7 +45,7 @@ diff --git a/arch/sh/boards/Kconfig b/arch/sh/boards/Kconfig
 index 1af93be61..1ef0c0f9c 100644
 --- a/arch/sh/boards/Kconfig
 +++ b/arch/sh/boards/Kconfig
-@@ -369,6 +369,19 @@ config SH_APSH4AD0A
+@@ -369,6 +369,21 @@ config SH_APSH4AD0A
  	help
  	  Select AP-SH4AD-0A if configuring for an ALPHAPROJECT AP-SH4AD-0A.
  
@@ -61,6 +61,8 @@ index 1af93be61..1ef0c0f9c 100644
 +	  (the XD-Y6500 and the XD-JTY6030). The kernel is started by a loader
 +	  that is run as an add-in program, and it uses the LCD frame
 +	  buffer at physical 0x0CA00000 and a built-in initramfs.
++
++source "arch/sh/boards/mach-dp10/Kconfig"
 +
  source "arch/sh/boards/mach-r2d/Kconfig"
  source "arch/sh/boards/mach-highlander/Kconfig"

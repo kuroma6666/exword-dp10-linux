@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config SH_DP10_SDHI
+	bool "Experimental microSD card support via SDHI (not verified on real hardware)"
+	depends on SH_DP10
+	default n
+	select BLOCK
+	select MMC
+	select MMC_BLOCK
+	select MMC_SDHI
+	help
+	  Experimental support for the microSD slot through the SDHI
+	  block, using the upstream renesas_sdhi/tmio driver in PIO
+	  mode. This has NOT been verified on real DP10 hardware: the
+	  controller assignment, interrupt routing, input clock, card
+	  power and pin configuration are all assumed to follow the
+	  SH7724 SDHI1 assignment and to be left as the firmware set
+	  them. Enabling this makes the kernel probe that assumed
+	  register block, so a wrong assumption could hang the machine
+	  or disturb unrelated hardware; recovery is by reset only.
+
+	  Say N unless you are deliberately testing this on a real
+	  device with a sacrificial card. With this option disabled
+	  (the default) no SDHI platform device is registered, no
+	  SDHI interrupt-controller entry is described and no SDHI
+	  clock is registered, so nothing accesses the assumed SDHI
+	  registers.
+
+	  Partition support and filesystems are not selected here;
+	  add CONFIG_MSDOS_PARTITION and e.g. CONFIG_EXT4_FS or
+	  CONFIG_VFAT_FS (with CONFIG_NLS) to the config fragment if
+	  you need to mount a card, and mount read-only first.
+
+	  DMA is not used: no DMA channel assignment is known, so the
+	  platform data leaves chan_priv_* NULL, which makes the
+	  driver skip DMA channel requests entirely. Note that
+	  CONFIG_MMC_SDHI_SYS_DMAC (default y on SuperH) must stay
+	  enabled, because that file is what registers the
+	  "sh_mobile_sdhi" platform driver; disabling it leaves no
+	  driver to bind to.

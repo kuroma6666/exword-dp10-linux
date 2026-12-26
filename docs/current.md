@@ -125,7 +125,7 @@
 - キーの同定: 空白と `-` を打ったキー、b・symbol・S5.8・S6.8 の役割は未確認である。
   - 根拠: [dp10-keymap.md](linux/dp10-keymap.md) 3・5 節。
 - Linux からの SD: ローダは SD のルートから読めた。
-  - Linux の SD ドライバは未実装である。
+  - 既定のカーネルは SD を使わない。実験用の設定 `CONFIG_SH_DP10_SDHI` は、実機で確かめていない。
   - rootfs は initramfs のみである。
   - 根拠: [linux-port.md](linux/linux-port.md) 7 節。
 - タッチ: ドライバは未作成である。

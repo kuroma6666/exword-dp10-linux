@@ -174,6 +174,7 @@
 | `boards/mach-dp10/fb.c` | fbdev。VRAM を P1（キャッシュあり）のシステムメモリとして公開する。`fb_deferred_io` と fbcon の描画の damage フックから、遅延（HZ/25）で更新する。更新はデータキャッシュの書戻し + `dp10_lcd_refresh()` |
 | `boards/mach-dp10/lcd.c` | `dp10_lcd_refresh()`: パネルの窓の指定、LCDC の設定、ワンショット転送の起動、フレーム終了の待ちを行う。画面更新はこの 1 か所に集約。関与するレジスタは [linux-hw-notes.md](linux-hw-notes.md) 5 節 |
 | `boards/mach-dp10/keys.c` | キースキャナのドライバ。20 ms ごとに 6 語を読み、要因フラグへ確認応答を書く。根拠: [dp10-keymap.md](dp10-keymap.md) |
+| `boards/mach-dp10/Kconfig` | `SH_DP10_SDHI`（microSD）。実験用で既定は無効。有効のときだけ、`setup.c` が SDHI のデバイスを、`setup-dp10.c` が割込みを、`clock-dp10.c` が仮の値のクロックを登録する |
 
 ### 4.2 メモリ配置と起動の流れ
 
@@ -265,7 +266,7 @@ dp10# _
 | キー割込みの停止 | 割込みで読む構成が停止した原因は何か |
 | 電源キー | 押したときの動作。長押しで電源が切れるか |
 | タッチ | 未作成。IRQ0 と I2C の座標読みが要ると見ているが、実機では何も試していない。根拠: [linux-hw-notes.md](linux-hw-notes.md) 7 節 |
-| ストレージ（SD） | ローダは SD のルートからカーネルを読めたが、Linux からの SD の読み書きは未実装。rootfs は initramfs のみ |
+| ストレージ（SD） | ローダは SD のルートからカーネルを読めたが、既定のカーネルは Linux から SD を読み書きしない。実験用の `CONFIG_SH_DP10_SDHI` は実機で未確認。rootfs は initramfs のみ |
 | 内蔵の追加コンテンツのパス | 開けるパスの形は未解明。内蔵からの読み込みは使っていない |
 | FPU | カーネルのコンテキスト保存と、FPU 命令を使うユーザーランドを、実機で動かしたか |
 | ワンショット（NO_HZ）、高精度タイマ | 周期モードで動いた。ワンショットの経路は実機で試していない |
