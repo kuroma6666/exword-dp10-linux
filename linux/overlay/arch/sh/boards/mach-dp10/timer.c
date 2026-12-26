@@ -75,6 +75,12 @@ static struct clock_event_device dp10_ced = {
 
 static irqreturn_t ce_interrupt(int irq, void *dev_id)
 {
+	if (!dp10_ced.event_handler) {
+		/* not registered yet: clear the cause and stop the channel */
+		tmr_stop(CE_CH);
+		__raw_writeb(0, dp10_tmr_reg(CE_CH, DP10_TMR_INT));
+		return IRQ_HANDLED;
+	}
 	/* writing UNIE alone clears UNF and keeps the interrupt enabled */
 	__raw_writeb(DP10_TMR_INT_UNIE, dp10_tmr_reg(CE_CH, DP10_TMR_INT));
 	if (ce_oneshot)
@@ -83,16 +89,28 @@ static irqreturn_t ce_interrupt(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
+/*
+ * Read until two reads agree, but not forever: if they never agree,
+ * return the newest reading instead of spinning. That value is not
+ * reliable, so time may jump in either direction, but the kernel does
+ * not hang here. Not expected at 32768 Hz, where the counter changes
+ * far more slowly than two reads take.
+ */
+#define CS_READ_TRIES 100
+
 static u32 cs_read32(void)
 {
 	void __iomem *p = dp10_tmr_reg(CS_CH, DP10_TMR_TCNT);
 	u32 a, b;
+	int i;
 
-	do {
+	for (i = 0; i < CS_READ_TRIES; i++) {
 		a = __raw_readl(p);
 		b = __raw_readl(p);
-	} while (a != b);
-	return ~a;	/* down counter */
+		if (a == b)
+			return ~a;	/* down counter */
+	}
+	return ~b;
 }
 
 static u64 cs_read(struct clocksource *cs)
@@ -120,6 +138,10 @@ void __init dp10_timer_init(void)
 	tmr_start(CS_CH, U32_MAX, U32_MAX, 0x00);
 	clocksource_register_hz(&dp10_cs, DP10_TMR_HZ_ASSUMED);
 	sched_clock_register(sched_read, 32, DP10_TMR_HZ_ASSUMED);
+
+	/* channel 0 may still be running from before; stop it first */
+	tmr_stop(CE_CH);
+	__raw_writeb(0, dp10_tmr_reg(CE_CH, DP10_TMR_INT));
 
 	dp10_ced.cpumask = cpumask_of(0);
 	dp10_ced.irq = evt2irq(DP10_INTEVT_TMR0);
